@@ -331,6 +331,43 @@
   .dtotals div{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:3px 0;
     font-size:13px;font-weight:600;color:var(--ink2)}
   .dtotals b{font-size:13.5px;font-weight:800;color:var(--ink);white-space:nowrap}
+
+  /* شاشة «شغلي» — عرض للقراءة بس */
+  .worklink{display:flex;align-items:center;gap:10px;width:100%;margin:2px 0 14px;padding:13px 15px;
+    border:1px solid rgba(255,198,26,.34);border-radius:14px;background:var(--brand-soft);color:var(--ink);
+    font:inherit;text-align:start;cursor:pointer}
+  .worklink b{flex:0 0 auto;font-size:15px;font-weight:800;color:var(--brand-text)}
+  .worklink small{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:600;color:var(--ink2)}
+  .worklink i{flex:0 0 auto;font-style:normal;font-size:16px;color:var(--brand-text)}
+  .wback{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;padding:7px 12px;border-radius:10px;
+    border:1px solid var(--line);background:var(--surface2);color:var(--ink2);font:inherit;
+    font-size:13px;font-weight:700;cursor:pointer}
+  .workhead{text-align:center;padding:8px 0 4px}
+  .workbrand{font-size:27px;font-weight:900;letter-spacing:.16em;line-height:1.1;color:var(--brand-text)}
+  .worksub{margin-top:7px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+  .wseg{display:flex;gap:6px;margin:16px 0 14px;padding:4px;border-radius:13px;
+    background:var(--surface2);border:1px solid var(--line)}
+  .wseg button{flex:1 1 0;height:40px;border:0;border-radius:10px;background:none;color:var(--ink2);
+    font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+  .wseg button.on{background:var(--brand-soft);color:var(--brand-text);box-shadow:inset 0 0 0 1px var(--brand)}
+  .wbig{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+  .wbig .cell{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:15px 12px;text-align:center}
+  .wbig .cell b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em;color:var(--ink);line-height:1.2}
+  .wbig .cell span{display:block;margin-top:3px;font-size:12px;font-weight:600;color:var(--ink2)}
+  .wbig .cell.gold{grid-column:1/-1;border-color:rgba(255,198,26,.34);
+    background:linear-gradient(160deg,rgba(255,198,26,.13),rgba(255,198,26,.02))}
+  .wbig .cell.gold b{font-size:40px;color:var(--brand-text)}
+  .wtop{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:4px 14px 8px;margin-bottom:6px}
+  .wtop h4{margin:12px 2px 2px;font-size:12.5px;font-weight:700;color:var(--ink2)}
+  .wtop ul{list-style:none;margin:0;padding:0}
+  .wtop li{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:14.5px}
+  .wtop li:first-child{border-top:0}
+  .wtop .rk{flex:0 0 auto;width:22px;height:22px;border-radius:7px;background:var(--brand-soft);color:var(--brand-text);
+    font-size:11.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .wtop .wn{flex:1 1 auto;min-width:0;font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .wtop .wq{flex:0 0 auto;font-weight:800;color:var(--brand-text)}
+  .wfoot{text-align:center;padding:22px 0 6px;font-size:11.5px;font-weight:600;letter-spacing:.06em;
+    color:var(--ink2);opacity:.75;font-family:"Segoe UI",system-ui,sans-serif;direction:ltr}
 </style>
 </head>
 <body>
@@ -502,6 +539,7 @@
   var drafts = {};
   var saleQ = '', priceQ = '', priceCat = '', priceFirst = '';
   var sumDay = ''; /* اليوم اللي بيتفرج عليه في ملخص السجل — فاضي = النهاردة */
+  var workRange = 'month'; /* فترة شاشة شغلي: month أو all */
 
   /* تطبيع عربي بسيط عشان البحث يلاقي: أ/إ/آ = ا، ى = ي، ة = ه، والتشكيل والأرقام العربي */
   function arabicNorm(s) {
@@ -813,6 +851,7 @@
     var mismatch = d.t > 0 && Math.round(d.c + transfers) !== Math.round(d.t);
 
     var html = note();
+    html += '<button class="worklink" data-go="work"><b>شغلي</b><small>ملخص تعرضه على أي محل</small><i>›</i></button>';
     html += '<h2>' + pretty(key) + '</h2>';
     html += '<div class="hero"><div class="k">إجمالي النهاردة</div><div class="v">' + money(d.t) + '</div><div class="s">' + d.n + ' بيعة</div></div>';
     html += '<div class="field"><label for="target">التارجت اليومي</label><input id="target" type="number" inputmode="numeric" min="0" value="' + (goal||'') + '" placeholder="اكتبه مرة واحدة" data-field="target"></div>';
@@ -971,6 +1010,58 @@
       '<div><span>إجمالي ' + MONTHS[Number(month.slice(5, 7)) - 1] + '</span><b>' + money(mV) + ' · ' + mU + ' وحدة</b></div>' +
       '<div><span>الإجمالي كله</span><b>' + money(aV) + ' · ' + aU + ' وحدة</b></div>' +
       '</div></div>';
+    return html;
+  }
+
+  /* ---------- شاشة «شغلي» (عرض للقراءة بس) ---------- */
+  function workStats(range) {
+    var month = todayKey().slice(0, 7);
+    var units = 0, value = 0, days = 0, per = {};
+    Object.keys(state.days).forEach(function (k) {
+      if (range === 'month' && k.indexOf(month) !== 0) return;
+      var d = state.days[k];
+      if (!d) return;
+      var u = dayUnits(d), v = d.t || 0;
+      if (u > 0 || v > 0) days += 1;
+      units += u; value += v;
+      if (d.items) Object.keys(d.items).forEach(function (n) {
+        var it = d.items[n];
+        if (!it || !it.q) return;
+        per[n] = (per[n] || 0) + it.q;
+      });
+    });
+    var top = Object.keys(per).map(function (n) { return {n: n, q: per[n]}; })
+      .sort(function (a, b) { return b.q - a.q; }).slice(0, 3);
+    return {units: units, value: value, days: days, top: top};
+  }
+
+  function workView() {
+    var s = workStats(workRange);
+    var html = '<button class="wback" data-go="board">رجوع</button>' +
+      '<div class="workhead"><div class="workbrand">ONYX VAPE</div>' +
+      '<div class="worksub">ملخص شغل المحل</div></div>' +
+      '<div class="wseg">' +
+      '<button data-act="wrange" data-r="month" class="' + (workRange === 'month' ? 'on' : '') + '">الشهر الحالي</button>' +
+      '<button data-act="wrange" data-r="all" class="' + (workRange === 'all' ? 'on' : '') + '">كل الفترة</button>' +
+      '</div>' +
+      '<div class="wbig">' +
+      '<div class="cell gold"><b>' + s.units.toLocaleString('en-US') + '</b><span>وحدة اتباعت</span></div>' +
+      '<div class="cell"><b>' + money(s.value) + '</b><span>إجمالي المبيعات</span></div>' +
+      '<div class="cell"><b>' + s.days + '</b><span>يوم شغل</span></div>' +
+      '</div>';
+    html += '<div class="wtop"><h4>أكتر ٣ أصناف اتباعت</h4>';
+    if (!s.top.length) {
+      html += '<div class="dempty">لسه مفيش بيعات مسجلة.</div>';
+    } else {
+      html += '<ul>';
+      s.top.forEach(function (x, i) {
+        html += '<li><span class="rk">' + (i + 1) + '</span><span class="wn">' + esc(x.n) + '</span>' +
+          '<span class="wq">' + x.q + '</span></li>';
+      });
+      html += '</ul>';
+    }
+    html += '</div>';
+    html += '<div class="wfoot">Made By Ahmed Sorour</div>';
     return html;
   }
 
@@ -1312,7 +1403,7 @@
 
   var lastView = null;
   function renderView() {
-    var render = {sale: saleView, board: boardView, prices: pricesView, log: logView, settings: settingsView}[view] || saleView;
+    var render = {sale: saleView, board: boardView, prices: pricesView, log: logView, settings: settingsView, work: workView}[view] || saleView;
     var keepY = (view === lastView) ? window.scrollY : 0;
     lastView = view;
     var html = render();
@@ -1320,7 +1411,7 @@
     if (view === 'sale') applySaleFilter();
     else if (view === 'prices') applyPriceFilter();
     Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) {
-      b.classList.toggle('on', b.dataset.go === view);
+      b.classList.toggle('on', b.dataset.go === (view === 'work' ? 'board' : view));
     });
     var chip = document.getElementById('todayVal');
     chip.textContent = money(day(todayKey()).t);
@@ -1403,6 +1494,7 @@
       if (pQ) { pQ.value = ''; pQ.focus(); }
       applyPriceFilter(); return;
     }
+    if (act === 'wrange') { workRange = el.dataset.r === 'all' ? 'all' : 'month'; renderView(); return; }
     if (act === 'pcat') {
       priceCat = el.dataset.cat || '';
       priceQ = '';
