@@ -74,6 +74,12 @@
     animation:fly .6s ease-out forwards}
   @keyframes fly{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-46px) scale(1.25)}}
 
+  .sheet select{font:inherit;font-size:16px;font-weight:700;width:100%;padding:13px;border:1px solid var(--line);
+    border-radius:12px;background:var(--surface2);color:var(--ink)}
+  .exreasons{display:flex;gap:6px;margin-top:10px}
+  .exreasons button{flex:1 1 0;height:44px;border-radius:12px;border:1px solid var(--line);
+    background:var(--surface2);color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
+  .exreasons button.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-text)}
   .monthnav{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 8px}
   .monthnav b{font-size:16px;font-weight:800;min-width:120px;text-align:center}
   .monthnav button{width:40px;height:40px;flex:0 0 40px;border-radius:12px;border:1px solid var(--line);
@@ -365,6 +371,7 @@
   if (!state.days) state.days = {};
   if (!state.today) state.today = {d:'', s:[]};
   if (!Array.isArray(state.cart)) state.cart = [];
+  if (!Array.isArray(state.exits)) state.exits = [];
   if (typeof state.target !== 'number') state.target = 0;
   if (!state.pay) state.pay = 'كاش';
 
@@ -985,7 +992,8 @@
     var payload = {
       app: 'onyx-sales', v: 2, exportedAt: new Date().toISOString(),
       products: state.products, days: state.days, today: state.today,
-      target: state.target, cart: state.cart, pay: state.pay, puffsSeed: state.puffsSeed || 0
+      target: state.target, cart: state.cart, pay: state.pay, puffsSeed: state.puffsSeed || 0,
+      exits: state.exits || []
     };
     var blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
     var url = URL.createObjectURL(blob);
@@ -1041,6 +1049,7 @@
     state.target = Math.max(0, Math.round(Number(s.target) || 0));
     state.pay = PAYS.indexOf(s.pay) >= 0 ? s.pay : 'كاش';
     state.puffsSeed = s.puffsSeed ? 1 : 0;
+    state.exits = Array.isArray(s.exits) ? s.exits.filter(function (x) { return x && x.id && x.d && x.name; }) : [];
     state.cart = Array.isArray(s.cart) ? s.cart.filter(function (l) {
       return l && l.id && prods.some(function (p) { return p.id === l.id; });
     }).map(function (l) { var o = {id: l.id, qty: Math.max(1, Math.round(Number(l.qty) || 1))}; if (l.price != null && Number(l.price) > 0) o.price = Math.round(Number(l.price)); return o; }) : [];
@@ -1051,6 +1060,7 @@
 
   /* ---------- الجرد: اللي خرج من طرفه في الشهر ---------- */
   var invMonth = null;
+  var REASONS = ['هدية', 'تالف'];
 
   function shiftMonth(mk, delta) {
     var y = Number(mk.slice(0, 4)), m = Number(mk.slice(5, 7)) - 1 + delta;
@@ -1063,6 +1073,10 @@
 
   function invData(mk) {
     var rows = {};
+    function row(name) {
+      if (!rows[name]) rows[name] = {name: name, sold: 0, soldV: 0, out: 0};
+      return rows[name];
+    }
     Object.keys(state.days).forEach(function (k) {
       if (k.indexOf(mk) !== 0) return;
       var d = state.days[k];
@@ -1070,37 +1084,49 @@
       Object.keys(d.items).forEach(function (name) {
         var it = d.items[name];
         if (REFILLS.indexOf(it.c) >= 0) return;
-        var r = rows[name] || (rows[name] = {q: 0, v: 0});
-        r.q += it.q || 0;
-        r.v += it.v || 0;
+        var r = row(name);
+        r.sold += it.q || 0;
+        r.soldV += it.v || 0;
       });
     });
-    var list = Object.keys(rows).map(function (name) { return {name: name, q: rows[name].q, v: rows[name].v}; });
-    list.sort(function (a, b) { return b.q - a.q || b.v - a.v; });
-    return list;
+    var exits = [];
+    state.exits.forEach(function (x) {
+      if (!x || !x.d || x.d.indexOf(mk) !== 0) return;
+      if (REFILLS.indexOf(x.c) >= 0) return;
+      exits.push(x);
+      row(x.name).out += x.q || 0;
+    });
+    var list = Object.keys(rows).map(function (n) { return rows[n]; });
+    list.sort(function (a, b) { return (b.sold + b.out) - (a.sold + a.out) || b.soldV - a.soldV; });
+    exits.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+    return {list: list, exits: exits};
   }
 
-  function invTotals(list) {
-    var t = {q: 0, v: 0};
-    list.forEach(function (r) { t.q += r.q; t.v += r.v; });
+  function invTotals(data) {
+    var t = {sold: 0, out: 0, v: 0};
+    data.list.forEach(function (r) { t.sold += r.sold; t.out += r.out; t.v += r.soldV; });
     return t;
   }
 
-  function invText(mk, list, t) {
+  function invText(mk, data, t) {
     var out = ['جرد ' + monthLabel(mk) + ' — أونكس فيب', 'اللي خرج من طرفي:'];
-    if (!list.length) out.push('مفيش حاجة اتسجلت.');
-    list.forEach(function (r, i) { out.push((i + 1) + '. ' + r.name + ' — ' + r.q); });
+    if (!data.list.length) out.push('مفيش حاجة اتسجلت.');
+    data.list.forEach(function (r, i) {
+      var bits = 'اتباع ' + r.sold;
+      if (r.out) bits += ' · خروج من غير فلوس ' + r.out;
+      out.push((i + 1) + '. ' + r.name + ' — ' + (r.sold + r.out) + ' (' + bits + ')');
+    });
     out.push('');
-    out.push('إجمالي الوحدات: ' + t.q);
+    out.push('إجمالي الوحدات: ' + (t.sold + t.out) + ' (اتباع ' + t.sold + (t.out ? ' · خروج ' + t.out : '') + ')');
     out.push('إجمالي القيمة: ' + money(t.v));
     return out.join('\n');
   }
 
   function shareInventory() {
     var mk = invKey();
-    var list = invData(mk);
-    var t = invTotals(list);
-    var txt = invText(mk, list, t);
+    var data = invData(mk);
+    var t = invTotals(data);
+    var txt = invText(mk, data, t);
     if (navigator.share) {
       try {
         navigator.share({title: 'جرد ' + monthLabel(mk), text: txt}).catch(function () {});
@@ -1127,26 +1153,102 @@
     };
   }
 
+  /* ---------- خروج من غير فلوس: هدية / تالف / سحب شخصي ---------- */
+  function openExitSheet(edit) {
+    var prods = state.products.filter(function (p) { return REFILLS.indexOf(p.cat) < 0; });
+    if (!prods.length) { toast('مفيش أصناف تسجّل منها خروج'); return; }
+    var chosen = edit ? edit.pid : prods[0].id;
+    var reason = edit ? edit.r : REASONS[0];
+    var back = document.createElement('div');
+    back.className = 'sheetback';
+    var opts = prods.map(function (p) {
+      return '<option value="' + esc(p.id) + '"' + (chosen === p.id ? ' selected' : '') + '>' + esc(label(p)) + '</option>';
+    }).join('');
+    back.innerHTML = '<div class="sheet">' +
+      '<div class="stitle">' + (edit ? 'عدّل الخروج' : 'خروج من غير فلوس') + '</div>' +
+      '<p class="shint">هدية ولا تالف. بتتحسب في الجرد كوحدات خارجة، ومش بتتحسب مبيعات ولا في إجمالي النهاردة ولا التارجت.</p>' +
+      '<select id="exProd">' + opts + '</select>' +
+      '<input id="exQty" type="number" inputmode="numeric" min="1" value="' + (edit ? edit.q : 1) + '" placeholder="الكمية" style="margin-top:8px">' +
+      '<div class="exreasons" id="exReasons">' + REASONS.map(function (r) {
+        return '<button data-reason="' + esc(r) + '"' + (r === reason ? ' class="on"' : '') + '>' + esc(r) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="srow"><button class="primary" id="exSave">احفظ</button>' +
+      (edit ? '<button class="ghost danger" id="exDelete">امسح</button>' : '') +
+      '<button class="ghost" id="exCancel">إلغاء</button></div></div>';
+    document.body.appendChild(back);
+    var sel = back.querySelector('#exProd');
+    var qEl = back.querySelector('#exQty');
+    var reasons = back.querySelector('#exReasons');
+    reasons.onclick = function (e) {
+      var b = e.target.closest('[data-reason]');
+      if (!b) return;
+      reason = b.dataset.reason;
+      Array.prototype.forEach.call(reasons.querySelectorAll('button'), function (x) {
+        x.classList.toggle('on', x.dataset.reason === reason);
+      });
+    };
+    function close() { back.remove(); }
+    back.querySelector('#exCancel').onclick = close;
+    back.onclick = function (e) { if (e.target === back) close(); };
+    back.querySelector('#exSave').onclick = function () {
+      var q = Math.max(1, Math.round(Number(qEl.value) || 0));
+      var p = byId(sel.value);
+      if (!p) { toast('اختار الصنف'); return; }
+      if (edit) {
+        edit.pid = p.id; edit.name = label(p); edit.cat = p.cat; edit.q = q; edit.r = reason;
+      } else {
+        state.exits.push({id: 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+          d: todayKey(), ts: Date.now(), pid: p.id, name: label(p), cat: p.cat, q: q, r: reason});
+      }
+      save(); close(); renderView();
+      toast((edit ? 'اتعدّل: ' : 'اتسجل خروج: ') + label(p) + ' · ' + q + ' · ' + reason);
+    };
+    var del = back.querySelector('#exDelete');
+    if (del) del.onclick = function () {
+      state.exits = state.exits.filter(function (x) { return x !== edit; });
+      save(); close(); renderView();
+      toast('اتمسح الخروج');
+    };
+  }
+
   function inventoryView() {
     var mk = invKey();
-    var list = invData(mk);
-    var t = invTotals(list);
+    var data = invData(mk);
+    var t = invTotals(data);
     var html = note();
     html += '<h2>الجرد</h2>';
     html += '<div class="monthnav"><button data-act="invprev" aria-label="الشهر اللي فات">‹</button>' +
       '<b>' + monthLabel(mk) + '</b>' +
       '<button data-act="invnext" aria-label="الشهر اللي جاي">›</button></div>';
     html += '<p style="font-size:13px;color:var(--ink2);margin:0 0 12px;text-align:center">اللي خرج من طرفك في الشهر ده، من غير أزايز الريفيل.</p>';
-    html += '<div class="hero"><div class="k">إجمالي الوحدات</div><div class="v">' + t.q + '</div><div class="s">إجمالي القيمة ' + money(t.v) + '</div></div>';
-    if (!list.length) {
+    html += '<div class="hero"><div class="k">إجمالي اللي خرج</div><div class="v">' + (t.sold + t.out) + '</div>' +
+      '<div class="s">اتباع ' + t.sold + (t.out ? ' · من غير فلوس ' + t.out : '') + ' · ' + money(t.v) + '</div></div>';
+    html += '<button class="btnline" data-act="exitnew" style="margin:0 0 14px">سجّل خروج (هدية · تالف)</button>';
+    if (!data.list.length) {
       html += '<div class="empty"><b>مفيش حاجة اتسجلت الشهر ده</b>البيع اللي بتسجله من تاب البيع بيتحسب هنا صنف صنف.</div>';
     } else {
       html += '<ul class="list">';
-      list.forEach(function (r) {
-        html += '<li><div class="lmain"><b>' + esc(r.name) + '</b><span>' + money(r.v) + '</span></div>' +
-          '<span class="lval">' + r.q + '</span></li>';
+      data.list.forEach(function (r) {
+        var sub = 'اتباع ' + r.sold + (r.out ? ' · خروج ' + r.out : '') + (r.soldV ? ' · ' + money(r.soldV) : '');
+        html += '<li><div class="lmain"><b>' + esc(r.name) + '</b><span>' + sub + '</span></div>' +
+          '<span class="lval">' + (r.sold + r.out) + '</span></li>';
       });
       html += '</ul>';
+    }
+    if (data.exits.length) {
+      html += '<h2 style="margin-top:24px">خروج من غير فلوس</h2>';
+      html += '<ul class="list">';
+      data.exits.forEach(function (x) {
+        html += '<li>' +
+          '<button class="lmain" data-act="exitedit" data-id="' + esc(x.id) + '" style="background:none;border:0;padding:0;text-align:start;font:inherit;color:inherit;cursor:pointer">' +
+          '<b>' + esc(x.name) + '</b><span>' + esc(x.r) + ' · ' + x.q + ' وحدة · ' + pretty(x.d) + '</span></button>' +
+          (confirmDel === 'x' + x.id
+            ? '<button class="del confirm" data-act="exitdel" data-id="' + esc(x.id) + '">متأكد؟</button>'
+            : '<button class="del" data-act="exitaskdel" data-id="' + esc(x.id) + '" aria-label="امسح الخروج">×</button>') +
+          '</li>';
+      });
+      html += '</ul>';
+      html += '<p class="meta" style="text-align:center">دوس على الخروج عشان تعدّله.</p>';
     }
     html += '<button class="btnmain" data-act="invshare" style="margin-top:16px">ابعتها لمحمد على واتساب</button>';
     html += '<p class="meta" style="text-align:center">بيطلع نص مرتب تقدر تبعته على واتساب أو تنسخه.</p>';
@@ -1274,6 +1376,19 @@
     }
     if (act === 'custom') { openCustomSheet(); return; }
     if (act === 'newpuff') { openNewPuffSheet(el.dataset.cat); return; }
+    if (act === 'exitnew') { openExitSheet(null); return; }
+    if (act === 'exitedit') {
+      var ex = null;
+      state.exits.forEach(function (x) { if (x.id === el.dataset.id) ex = x; });
+      if (ex) openExitSheet(ex);
+      return;
+    }
+    if (act === 'exitaskdel') { confirmDel = 'x' + el.dataset.id; renderView(); return; }
+    if (act === 'exitdel') {
+      var eid = el.dataset.id;
+      state.exits = state.exits.filter(function (x) { return x.id !== eid; });
+      confirmDel = null; save(); renderView(); return;
+    }
     if (act === 'invprev') { invMonth = shiftMonth(invKey(), -1); renderView(); return; }
     if (act === 'invnext') { var nx = shiftMonth(invKey(), 1); if (nx <= todayKey().slice(0, 7)) invMonth = nx; renderView(); return; }
     if (act === 'invshare') { shareInventory(); return; }
