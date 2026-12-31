@@ -387,6 +387,16 @@
     .wbig .cell.gold b{font-size:34px}
     .wbig .cell span{font-size:11px}
   }
+  .wdays{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:4px 14px 10px;margin-bottom:16px}
+  .wsum{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 2px 2px;
+    font-size:12.5px;font-weight:700;color:var(--ink2)}
+  .wsum b{font-size:14px;font-weight:800;color:var(--brand-text);letter-spacing:-.01em}
+  .wdays ul{list-style:none;margin:0;padding:0}
+  .wdays li{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
+  .wdays li:first-child{border-top:0}
+  .wdays .wd{flex:1 1 auto;min-width:0;font-weight:650;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .wdays .wu{flex:0 0 auto;font-size:12.5px;font-weight:600;color:var(--ink2)}
+  .wdays .wv{flex:0 0 auto;min-width:92px;text-align:left;font-weight:800;color:var(--brand-text);letter-spacing:-.01em}
   .wfoot{text-align:center;padding:22px 0 6px;font-size:11.5px;font-weight:600;letter-spacing:.06em;
     color:var(--ink2);opacity:.75;font-family:"Cairo","Segoe UI",system-ui,sans-serif;direction:ltr}
 
@@ -482,7 +492,7 @@
 (function () {
   'use strict';
 
-  var VER = 'v2.1'; /* رقم النسخة — بيظهر في آخر الصفحة وبيساعد على معرفة النسخة اللي شغالة */
+  var VER = 'v2.2'; /* رقم النسخة — بيظهر في آخر الصفحة وبيساعد على معرفة النسخة اللي شغالة */
   var KEY = 'onyx-sales-v2';
   var CATS = ['أجهزة بود','أجهزة مود','بافات شيشة','بافات سجاير','كارتردجات','كويلات','ليكويد مصري','ليكويد مستورد','ريفيل مصري','ريفيل مستورد'];
   var LIQ = ['ليكويد مصري','ليكويد مستورد','ريفيل مصري','ريفيل مستورد'];
@@ -601,6 +611,14 @@
     return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
   }
   function money(n) { return Math.round(n || 0).toLocaleString('en-US') + ' ج.م'; }
+  function unitsWord(n) {
+    n = Math.round(n || 0);
+    if (n === 0) return 'مفيش قطع';
+    if (n === 1) return 'قطعة واحدة';
+    if (n === 2) return 'قطعتين';
+    if (n <= 10) return n + ' قطع';
+    return n + ' قطعة';
+  }
   function pretty(k) { var p = k.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1])-1]; }
   function day(k) { if (!state.days[k]) state.days[k] = {t:0,n:0,c:0,v:0,z:0,u:0}; return state.days[k]; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -1092,13 +1110,13 @@
   /* ---------- شاشة «شغلي» (عرض للقراءة بس) ---------- */
   function workStats(range) {
     var month = todayKey().slice(0, 7);
-    var units = 0, value = 0, days = 0, per = {};
+    var units = 0, value = 0, days = 0, per = {}, list = [];
     Object.keys(state.days).forEach(function (k) {
       if (range === 'month' && k.indexOf(month) !== 0) return;
       var d = state.days[k];
       if (!d) return;
       var u = dayUnits(d), v = d.t || 0;
-      if (u > 0 || v > 0) days += 1;
+      if (u > 0 || v > 0) { days += 1; list.push({k: k, u: u, v: v}); }
       units += u; value += v;
       if (d.items) Object.keys(d.items).forEach(function (n) {
         var it = d.items[n];
@@ -1108,7 +1126,8 @@
     });
     var top = Object.keys(per).map(function (n) { return {n: n, q: per[n]}; })
       .sort(function (a, b) { return b.q - a.q; }).slice(0, 3);
-    return {units: units, value: value, days: days, top: top};
+    list.sort(function (a, b) { return a.k < b.k ? 1 : (a.k > b.k ? -1 : 0); });
+    return {units: units, value: value, days: days, top: top, list: list};
   }
 
   function workView() {
@@ -1122,9 +1141,21 @@
       '</div>' +
       '<div class="wbig">' +
       '<div class="cell gold"><b>' + s.units.toLocaleString('en-US') + '</b><span>وحدة اتباعت</span></div>' +
-      '<div class="cell"><b>' + money(s.value) + '</b><span>إجمالي المبيعات</span></div>' +
-      '<div class="cell"><b>' + s.days + '</b><span>يوم شغل</span></div>' +
-      '</div>';
+      '</div>' +
+      '<div class="wdays">' +
+      '<div class="wsum"><span>إجمالي الفترة</span><b>' + money(s.value) + '</b></div>';
+    if (!s.list.length) {
+      html += '<div class="dempty">لسه مفيش بيعات مسجلة.</div>';
+    } else {
+      html += '<ul>';
+      s.list.forEach(function (x) {
+        html += '<li><span class="wd">' + pretty(x.k) + '</span>' +
+          '<span class="wu">' + unitsWord(x.u) + '</span>' +
+          '<span class="wv">' + money(x.v) + '</span></li>';
+      });
+      html += '</ul>';
+    }
+    html += '</div>';
     html += '<div class="wtop"><h4>أكتر ٣ أصناف اتباعت</h4>';
     if (!s.top.length) {
       html += '<div class="dempty">لسه مفيش بيعات مسجلة.</div>';
