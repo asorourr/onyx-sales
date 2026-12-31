@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -80,6 +83,7 @@
   footer.credit{max-width:640px;margin:0 auto;padding:20px 16px 30px;text-align:center;
     font-size:11.5px;font-weight:600;letter-spacing:.06em;color:var(--ink2);opacity:.7;
     font-family:"Cairo","Segoe UI",system-ui,-apple-system,sans-serif}
+  .credit .ver{font-size:10.5px;font-weight:600;opacity:.8;letter-spacing:.02em}
   .empty{padding:22px 4px;color:var(--ink2);font-size:14px}
   .empty b{display:block;color:var(--ink);margin-bottom:4px;font-size:15px}
 
@@ -450,7 +454,7 @@
 
 <main id="view"></main>
 
-<footer class="credit" dir="ltr">Made By Ahmed Sorour</footer>
+<footer class="credit" dir="ltr">Made By Ahmed Sorour<span class="ver" id="appVer"></span></footer>
 
 <section class="cartbar" id="cartbar" aria-label="السلة">
   <ul class="lines" id="lines"></ul>
@@ -470,6 +474,7 @@
 (function () {
   'use strict';
 
+  var VER = 'v2.1'; /* رقم النسخة — بيظهر في آخر الصفحة وبيساعد على معرفة النسخة اللي شغالة */
   var KEY = 'onyx-sales-v2';
   var CATS = ['أجهزة بود','أجهزة مود','بافات شيشة','بافات سجاير','كارتردجات','كويلات','ليكويد مصري','ليكويد مستورد','ريفيل مصري','ريفيل مستورد'];
   var LIQ = ['ليكويد مصري','ليكويد مستورد','ريفيل مصري','ريفيل مستورد'];
@@ -890,39 +895,28 @@
     var key = todayKey(), d = day(key);
     var gb = document.getElementById('goalBox');
     if (gb) gb.innerHTML = goalBox(d, state.target || 0);
-    var cv = document.getElementById('convVal');
-    if (cv) cv.textContent = d.u > 0 ? Math.round(d.n / d.u * 100) + '%' : 'اكتب عدد العملاء';
-    var av = document.getElementById('avgVal');
-    if (av) av.textContent = d.n > 0 ? money(Math.round(d.t / d.n)) : 'لسه مفيش بيعات';
   }
 
   function boardView() {
     var key = todayKey();
     var d = day(key);
     var goal = state.target || 0;
-    var diff = goal - d.t;
-    var conv = d.u > 0 ? Math.round(d.n / d.u * 100) : null;
-    var avg = d.n > 0 ? Math.round(d.t / d.n) : null;
     var month = key.slice(0,7);
-    var mTot=0, mCash=0, mTrans=0, mSales=0;
+    var mTot = 0;
     Object.keys(state.days).forEach(function (k) {
       if (k.indexOf(month) !== 0) return;
-      var x = state.days[k];
-      mTot += x.t||0; mCash += x.c||0; mTrans += (x.v||0)+(x.z||0); mSales += x.n||0;
+      mTot += state.days[k].t || 0;
     });
     var transfers = d.v + d.z;
     var mismatch = d.t > 0 && Math.round(d.c + transfers) !== Math.round(d.t);
 
     var html = note();
-    html += '<button class="worklink" data-go="work"><b>شغلي</b><small>ملخص تعرضه على أي محل</small><i>›</i></button>';
+    html += '<button class="worklink" data-go="work"><b>شغلي</b><small>أداء المبيعات</small><i>›</i></button>';
     html += '<h2>' + pretty(key) + '</h2>';
     html += '<div class="hero"><div class="k">إجمالي النهاردة</div><div class="v">' + money(d.t) + '</div><div class="s">' + d.n + ' بيعة</div></div>';
     html += '<div class="field"><label for="target">التارجت اليومي</label><input id="target" type="number" inputmode="numeric" min="0" value="' + (goal||'') + '" placeholder="اكتبه مرة واحدة" data-field="target"></div>';
     html += '<div id="goalBox">' + goalBox(d, goal) + '</div>';
-    html += '<div class="field"><label for="cust">عدد العملاء اللي اتكلمت معاهم النهاردة</label><input id="cust" type="number" inputmode="numeric" min="0" value="' + (d.u||'') + '" placeholder="0" data-field="cust"></div>';
-    html += '<dl><dt>عدد البيعات</dt><dd>' + d.n + '</dd>' +
-            '<dt>نسبة التحويل</dt><dd id="convVal">' + (conv === null ? 'اكتب عدد العملاء' : conv + '%') + '</dd>' +
-            '<dt>متوسط الفاتورة</dt><dd id="avgVal">' + (avg === null ? 'لسه مفيش بيعات' : money(avg)) + '</dd></dl>';
+    html += '<dl><dt>عدد البيعات</dt><dd>' + d.n + '</dd></dl>';
     html += '<h2 style="margin-top:24px">الفلوس</h2><dl>' +
             '<dt>كاش في الدرج</dt><dd>' + money(d.c) + '</dd>' +
             '<dt>فودافون كاش</dt><dd>' + money(d.v) + '</dd>' +
@@ -931,10 +925,7 @@
             '<dt>إجمالي النهاردة</dt><dd>' + money(d.t) + '</dd></dl>';
     if (mismatch) html += '<div class="warnbox"><b>في بيعة من غير طريقة دفع</b><p>مجموع الكاش والتحويلات مش قد إجمالي النهاردة. بص في السجل.</p></div>';
     html += '<h2 style="margin-top:24px">' + MONTHS[Number(key.slice(5,7))-1] + '</h2><dl>' +
-            '<dt>إجمالي الشهر</dt><dd>' + money(mTot) + '</dd>' +
-            '<dt>كاش الشهر</dt><dd>' + money(mCash) + '</dd>' +
-            '<dt>تحويلات الشهر</dt><dd>' + money(mTrans) + '</dd>' +
-            '<dt>عدد بيعات الشهر</dt><dd>' + mSales + '</dd></dl>';
+            '<dt>إجمالي الشهر</dt><dd>' + money(mTot) + '</dd></dl>';
     return html;
   }
 
@@ -1693,12 +1684,38 @@
     }
   });
 
+  /* فحص خفيف: لو في نسخة أحدث على النت، الصفحة تحدّث نفسها لوحدها */
+  var updating = false;
+  function checkUpdate() {
+    if (updating || document.hidden || !window.fetch) return;
+    if (localFile) return;
+    fetch(location.pathname + '?ping=' + Date.now(), {cache: 'no-store'})
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (t) {
+        if (!t) return;
+        var m = t.match(/var VER = '([^']+)'/);
+        if (!m || m[1] === VER) return;
+        if (document.querySelector('.sheetback')) return; /* في نافذة مفتوحة — نأجل */
+        var ae = document.activeElement;
+        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return;
+        updating = true;
+        toast('في نسخة جديدة — بحدّث');
+        setTimeout(function () { location.replace(location.pathname + '?v=' + Date.now()); }, 1300);
+      })
+      .catch(function () {});
+  }
+
   function setAppbarHeight() {
     var h = document.querySelector('.appbar').offsetHeight;
     document.documentElement.style.setProperty('--appbar-h', h + 'px');
   }
   window.addEventListener('resize', function () { positionToast(); setAppbarHeight(); });
+  var verEl = document.getElementById('appVer');
+  if (verEl) verEl.textContent = ' · ' + VER;
   setAppbarHeight();
+  setTimeout(checkUpdate, 45000);
+  setInterval(checkUpdate, 300000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) checkUpdate(); });
   renderView();
 })();
 </script>
