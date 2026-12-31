@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#000000">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>مبيعات أونكس فيب</title>
 <style>
@@ -168,13 +168,103 @@
     .cartbar.show{transform:translate(-50%,0)}
     body{padding-bottom:calc(var(--bar-h) + 8px)}
   }
+  /* ============================================================
+     هوية أونكس فيب — الدارك مود
+     عشان تغيّر لون البراند: غيّر --brand و --brand-deep بس.
+     ============================================================ */
+  :root{
+    --brand:#ffffff;
+    --brand-deep:#d2d9d5;
+    --brand-text:#ffffff;
+    --brand-soft:rgba(255,255,255,.10);
+    --bg:#000000;
+    --surface:#0e0f10;
+    --surface2:#16181a;
+    --surface3:#1f2224;
+    --danger:#ff5b64;
+    --warn-bg:rgba(255,176,102,.10);
+    --warn-line:rgba(255,176,102,.34);
+
+    --page:var(--bg);
+    --ink:#f1f5f3;
+    --ink2:#9daba6;
+    --ink4:#5c6763;
+    --line:#262a2c;
+    --teal:var(--brand);
+    --teal-d:var(--brand-text);
+    --teal-soft:var(--brand-soft);
+    --red:var(--danger);
+    --sand:var(--surface2);
+    --warn:var(--warn-bg);
+    color-scheme:dark;
+  }
+  body{background:var(--bg);color:var(--ink)}
+  .brandwrap{display:flex;align-items:center;gap:8px}
+  .brandmark{width:27px;height:27px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;
+    background:linear-gradient(150deg,var(--brand),var(--brand-deep));color:#0a0b0b;font-weight:900;font-size:15px;
+    box-shadow:0 3px 12px rgba(0,0,0,.55)}
+  .appbar{background:rgba(0,0,0,.93);border-bottom-color:var(--line)}
+  nav button{font-size:13.5px}
+  nav button.on{color:var(--brand-text);border-bottom-color:var(--brand)}
+  .cathead{background:var(--bg)}
+  .tile{background:var(--surface);border-color:var(--line)}
+  .tile:active{border-color:var(--brand)}
+  .tile .qty{background:var(--brand);color:#04120d}
+  .tile.new{background:transparent;border:1px dashed rgba(255,255,255,.28)}
+  .tile.new .nm{color:var(--brand-text)}
+  .tile.new .pr{color:var(--ink2);font-weight:600;font-size:12.5px}
+  .cartbar{background:var(--surface);border-top-color:var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.55)}
+  .stp{background:var(--surface3)}
+  .stp button{background:var(--surface2);color:var(--ink)}
+  .rm{background:var(--surface2);border-color:var(--line);color:var(--ink2)}
+  .pay button{background:var(--surface2);border-color:var(--line);color:var(--ink)}
+  .pay button.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-text);box-shadow:inset 0 0 0 1px var(--brand)}
+  .done{background:linear-gradient(180deg,var(--brand),var(--brand-deep));color:#0a0b0b;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+  .done:disabled{background:var(--surface3);color:var(--ink4);box-shadow:none}
+  .field input,.inp{background:var(--surface2);border-color:var(--line);color:var(--ink)}
+  .hero{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.10)}
+  .diff.low{border-color:var(--warn-line);background:var(--warn-bg)}
+  .diff.ok{border-color:rgba(255,255,255,.30);background:var(--brand-soft)}
+  .warnbox{border-color:var(--warn-line);background:var(--warn-bg)}
+  .add{background:var(--surface2)}
+  .del{background:var(--surface2);border-color:var(--line);color:var(--ink2)}
+  .del.confirm{background:var(--red);border-color:var(--red);color:#fff}
+  .btn2{background:var(--surface2);border-color:var(--line);color:var(--ink)}
+  .toast{background:#0f1413;color:var(--ink);border:1px solid var(--line)}
+
+  /* bottom sheets */
+  .sheetback{position:fixed;inset:0;background:rgba(0,0,0,.62);z-index:70;display:flex;align-items:flex-end}
+  .sheet{background:var(--surface);width:100%;border-radius:18px 18px 0 0;border-top:1px solid var(--line);
+    padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+  .stitle{font-size:16px;font-weight:700;margin-bottom:4px}
+  .shint{margin:0 0 12px;font-size:13.5px;color:var(--ink2)}
+  .sheet input{font:inherit;font-size:18px;font-weight:700;width:100%;padding:13px;border:1px solid var(--line);
+    border-radius:12px;text-align:center;background:var(--surface2);color:var(--ink)}
+  .sheet input:focus{outline:2px solid var(--brand);outline-offset:1px}
+  .srow{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+  .srow .primary{flex:1 1 auto;height:52px;border:0;border-radius:13px;font-family:inherit;font-size:16px;font-weight:800;
+    background:linear-gradient(180deg,var(--brand),var(--brand-deep));color:#0a0b0b;cursor:pointer}
+  .srow .ghost{height:52px;padding:0 18px;border:1px solid var(--line);border-radius:13px;background:var(--surface2);
+    color:var(--ink);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer}
+  .srow .danger{background:var(--red);color:#fff;border:0}
+  .btnmain{width:100%;height:52px;border:0;border-radius:14px;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;
+    background:linear-gradient(180deg,var(--brand),var(--brand-deep));color:#0a0b0b}
+  .btnline{width:100%;height:52px;margin-top:9px;border:1px solid var(--line);border-radius:14px;background:var(--surface2);
+    color:var(--ink);font-family:inherit;font-size:15.5px;font-weight:700;cursor:pointer}
+  .meta{font-size:13px;color:var(--ink2);margin:8px 0 0}
+  .carttip{font-size:11.5px;color:var(--ink2);padding:0 2px 6px}
+  .lsum{background:none;border:0;padding:0;font-family:inherit;cursor:pointer;
+    text-decoration:underline dotted rgba(255,255,255,.32);text-underline-offset:3px}
+  .lsum s{color:var(--ink4);font-weight:600;font-size:11.5px;margin-inline-end:3px}
+  .tag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--brand-soft);
+    color:var(--brand-text);border:1px solid rgba(255,255,255,.18);vertical-align:middle;white-space:nowrap}
 </style>
 </head>
 <body>
 
 <header class="appbar">
   <div class="top">
-    <h1>أونكس فيب</h1>
+    <div class="brandwrap"><span class="brandmark">O</span><h1>أونكس فيب</h1></div>
     <span class="today"><span class="k">النهاردة</span><b id="todayVal">0 ج.م</b></span>
   </div>
   <nav id="nav">
@@ -182,6 +272,7 @@
     <button data-go="board">اللوحة</button>
     <button data-go="prices">الأسعار</button>
     <button data-go="log">السجل</button>
+    <button data-go="settings">الإعدادات</button>
   </nav>
 </header>
 
@@ -189,6 +280,7 @@
 
 <section class="cartbar" id="cartbar" aria-label="السلة">
   <ul class="lines" id="lines"></ul>
+  <div class="carttip">عايز سعر مختلف؟ دوس على سعر السطر.
   <div class="pay" id="pay">
     <button data-pay="كاش" class="on">كاش</button>
     <button data-pay="فودافون كاش">فودافون كاش</button>
@@ -281,7 +373,9 @@
   function cartTotal() {
     return state.cart.reduce(function (sum, line) {
       var p = byId(line.id);
-      return sum + (p ? p.price * line.qty : 0);
+      if (!p) return sum;
+      var unit = (line.price != null) ? line.price : p.price;
+      return sum + unit * line.qty;
     }, 0);
   }
   function cartCount() {
@@ -299,6 +393,7 @@
     if (view !== 'sale') {
       bar.classList.remove('show');
       document.body.style.setProperty('--bar-h', '0px');
+      positionToast();
       return;
     }
 
@@ -308,15 +403,18 @@
       lines.innerHTML = '';
       sum.textContent = '0 ج.م';
       done.disabled = true;
+      positionToast();
       return;
     }
 
     var html = '';
     items.forEach(function (l) {
       var p = byId(l.id);
+      var unit = (l.price != null) ? l.price : p.price;
+      var sumHtml = (l.price != null ? '<s>' + money(p.price * l.qty) + '</s>' : '') + money(unit * l.qty);
       html += '<li data-id="' + esc(l.id) + '">' +
         '<span class="lname">' + esc(label(p)) + '</span>' +
-        '<span class="lsum">' + money(p.price * l.qty) + '</span>' +
+        '<button class="lsum' + (l.price != null ? ' custom' : '') + '" data-act="lineprice" data-id="' + esc(l.id) + '" aria-label="عدّل سعر السطر">' + sumHtml + '</button>' +
         '<span class="stp"><button data-act="minus" data-id="' + esc(l.id) + '" aria-label="قلّل">−</button>' +
         '<span>' + l.qty + '</span>' +
         '<button data-act="plus" data-id="' + esc(l.id) + '" aria-label="زوّد">+</button></span>' +
@@ -380,15 +478,14 @@
   /* ---------- price sheet ---------- */
   function openPriceSheet(p) {
     var back = document.createElement('div');
-    back.style.cssText = 'position:fixed;inset:0;background:rgba(29,26,27,.42);z-index:70;display:flex;align-items:flex-end';
-    back.innerHTML = '<div style="background:#fff;width:100%;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))">' +
-      '<div style="font-size:16px;font-weight:700;margin-bottom:4px">' + esc(label(p)) + '</div>' +
-      '<p style="margin:0 0 12px;font-size:13.5px;color:#5f5a5c">اكتب سعر الصنف ده مرة واحدة وهيتحفظ.</p>' +
-      '<input id="sheetPrice" type="number" inputmode="numeric" min="0" placeholder="السعر" ' +
-      'style="font:inherit;font-size:20px;font-weight:700;width:100%;padding:13px;border:1px solid #e9e7e8;border-radius:12px;text-align:center">' +
-      '<div style="display:flex;gap:8px;margin-top:12px">' +
-      '<button id="sheetSave" style="flex:1;height:52px;border:0;border-radius:13px;background:#1d1a1b;color:#fff;font-size:16px;font-weight:800">احفظ</button>' +
-      '<button id="sheetCancel" style="height:52px;padding:0 18px;border:1px solid #e9e7e8;border-radius:13px;background:#fff;font-size:15px;font-weight:700">إلغاء</button>' +
+    back.className = 'sheetback';
+    back.innerHTML = '<div class="sheet">' +
+      '<div class="stitle">' + esc(label(p)) + '</div>' +
+      '<p class="shint">اكتب سعر الصنف ده مرة واحدة وهيتحفظ.</p>' +
+      '<input id="sheetPrice" type="number" inputmode="numeric" min="0" placeholder="السعر">' +
+      '<div class="srow">' +
+      '<button class="primary" id="sheetSave">احفظ</button>' +
+      '<button class="ghost" id="sheetCancel">إلغاء</button>' +
       '</div></div>';
     document.body.appendChild(back);
     var input = back.querySelector('#sheetPrice');
@@ -400,6 +497,8 @@
       var v = Math.max(0, Number(input.value) || 0);
       if (!v) { input.focus(); return; }
       p.price = v; save(); close(); renderView();
+      var pTile = document.querySelector('[data-add="' + p.id + '"]');
+      addToCart(p.id, pTile);
       toast('اتحفظ سعر ' + label(p) + ': ' + money(v));
     };
   }
@@ -427,11 +526,35 @@
           '<span class="pr' + (p.price > 0 ? '' : ' no') + '">' + (p.price > 0 ? money(p.price) : 'حط السعر') + '</span>' +
           '</button>';
       });
+      if (cat === 'أخرى') {
+        html += '<button class="tile new" data-act="custom">' +
+          '<span class="nm">+ حاجة تانية</span>' +
+          '<span class="pr">اكتب اسمها وسعرها</span></button>';
+      }
       html += '</div>';
     });
     if (!any) html += '<div class="empty"><b>مفيش أصناف لسه</b>روح لتاب الأسعار وضيف أصنافك وأسعارها.</div>';
     html += '<p style="font-size:12.5px;color:var(--ink2);text-align:center;margin:18px 0 6px">دوس على الصنف يتحط في السلة تحت</p>';
     return html;
+  }
+
+  function goalBox(d, goal) {
+    var diff = goal - d.t;
+    if (goal > 0) {
+      return '<div class="diff ' + (diff > 0 ? 'low' : 'ok') + '"><span>' + (diff > 0 ? 'فاضل على التارجت' : diff === 0 ? 'وصلت للتارجت' : 'زيادة عن التارجت') + '</span>' + (diff !== 0 ? '<b>' + money(Math.abs(diff)) + '</b>' : '') + '</div>';
+    }
+    return '<p style="font-size:13.5px;color:var(--ink2);margin:8px 0 0">اكتب التارجت اليومي عشان تعرف فاضل كام.</p>';
+  }
+
+  function refreshBoard() {
+    if (view !== 'board') return;
+    var key = todayKey(), d = day(key);
+    var gb = document.getElementById('goalBox');
+    if (gb) gb.innerHTML = goalBox(d, state.target || 0);
+    var cv = document.getElementById('convVal');
+    if (cv) cv.textContent = d.u > 0 ? Math.round(d.n / d.u * 100) + '%' : 'اكتب عدد العملاء';
+    var av = document.getElementById('avgVal');
+    if (av) av.textContent = d.n > 0 ? money(Math.round(d.t / d.n)) : 'لسه مفيش بيعات';
   }
 
   function boardView() {
@@ -455,15 +578,11 @@
     html += '<h2>' + pretty(key) + '</h2>';
     html += '<div class="hero"><div class="k">إجمالي النهاردة</div><div class="v">' + money(d.t) + '</div><div class="s">' + d.n + ' بيعة</div></div>';
     html += '<div class="field"><label for="target">التارجت اليومي</label><input id="target" type="number" inputmode="numeric" min="0" value="' + (goal||'') + '" placeholder="اكتبه مرة واحدة" data-field="target"></div>';
-    if (goal > 0) {
-      html += '<div class="diff ' + (diff > 0 ? 'low' : 'ok') + '"><span>' + (diff > 0 ? 'فاضل على التارجت' : diff === 0 ? 'وصلت للتارجت' : 'زيادة عن التارجت') + '</span>' + (diff !== 0 ? '<b>' + money(Math.abs(diff)) + '</b>' : '') + '</div>';
-    } else {
-      html += '<p style="font-size:13.5px;color:var(--ink2);margin:8px 0 0">اكتب التارجت اليومي عشان تعرف فاضل كام.</p>';
-    }
+    html += '<div id="goalBox">' + goalBox(d, goal) + '</div>';
     html += '<div class="field"><label for="cust">عدد العملاء اللي اتكلمت معاهم النهاردة</label><input id="cust" type="number" inputmode="numeric" min="0" value="' + (d.u||'') + '" placeholder="0" data-field="cust"></div>';
     html += '<dl><dt>عدد البيعات</dt><dd>' + d.n + '</dd>' +
-            '<dt>نسبة التحويل</dt><dd>' + (conv === null ? 'اكتب عدد العملاء' : conv + '%') + '</dd>' +
-            '<dt>متوسط الفاتورة</dt><dd>' + (avg === null ? 'لسه مفيش بيعات' : money(avg)) + '</dd></dl>';
+            '<dt>نسبة التحويل</dt><dd id="convVal">' + (conv === null ? 'اكتب عدد العملاء' : conv + '%') + '</dd>' +
+            '<dt>متوسط الفاتورة</dt><dd id="avgVal">' + (avg === null ? 'لسه مفيش بيعات' : money(avg)) + '</dd></dl>';
     html += '<h2 style="margin-top:24px">الفلوس</h2><dl>' +
             '<dt>كاش في الدرج</dt><dd>' + money(d.c) + '</dd>' +
             '<dt>فودافون كاش</dt><dd>' + money(d.v) + '</dd>' +
@@ -524,7 +643,8 @@
     } else {
       html += '<ul class="list">';
       list.forEach(function (s, i) {
-        html += '<li><div class="lmain"><b>' + esc(s.i) + '</b><span>' + esc(s.q + ' × ' + money(s.p) + ' · ' + s.m + ' · ' + s.h) + '</span></div>' +
+        var sub = s.q + ' × ' + money(s.p) + (s.o ? ' · الأساسي ' + money(s.o) : '') + ' · ' + s.m + ' · ' + s.h;
+        html += '<li><div class="lmain"><b>' + esc(s.i) + (s.o ? ' <span class="tag">سعر خاص</span>' : '') + '</b><span>' + esc(sub) + '</span></div>' +
           '<span class="lval">' + money(s.p * s.q) + '</span>' +
           (confirmDel === 's' + i
             ? '<button class="del confirm" data-act="delsale" data-i="' + i + '">متأكد؟</button>'
@@ -549,8 +669,184 @@
     return html;
   }
 
+  /* ---------- سعر مخصص للسطر ---------- */
+  function openLinePrice(line) {
+    var p = byId(line.id);
+    if (!p) return;
+    var base = p.price;
+    var cur = (line.price != null) ? line.price : base;
+    var back = document.createElement('div');
+    back.className = 'sheetback';
+    back.innerHTML = '<div class="sheet">' +
+      '<div class="stitle">سعر ' + esc(label(p)) + '</div>' +
+      '<p class="shint">السعر الأساسي ' + money(base) + '. اللي تكتبه هنا للسطر ده بس، وسعر القايمة مش هيتغير.</p>' +
+      '<input id="linePrice" type="number" inputmode="numeric" min="0" value="' + cur + '">' +
+      '<div class="srow"><button class="primary" id="lineSave">احفظ</button>' +
+      (line.price != null ? '<button class="ghost" id="lineReset">الأساسي</button>' : '') +
+      '<button class="ghost" id="lineCancel">إلغاء</button></div></div>';
+    document.body.appendChild(back);
+    var inp = back.querySelector('#linePrice');
+    function close() { back.remove(); }
+    back.querySelector('#lineCancel').onclick = close;
+    back.onclick = function (e) { if (e.target === back) close(); };
+    setTimeout(function () { inp.focus(); inp.select(); }, 60);
+    back.querySelector('#lineSave').onclick = function () {
+      var v = Math.max(0, Math.round(Number(inp.value) || 0));
+      if (!v) { toast('اكتب السعر'); inp.focus(); return; }
+      if (v === base) delete line.price; else line.price = v;
+      save(); close(); updateBar();
+      toast(v === base ? 'السطر رجع لسعر القايمة' : 'سعر السطر: ' + money(v) + ' · الأساسي ' + money(base));
+    };
+    var rst = back.querySelector('#lineReset');
+    if (rst) rst.onclick = function () { delete line.price; save(); close(); updateBar(); toast('رجع لسعر القايمة'); };
+  }
+
+  /* ---------- أخرى: كتابة الاسم والسعر وقت البيع ---------- */
+  function normName(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase(); }
+
+  function openCustomSheet() {
+    var back = document.createElement('div');
+    back.className = 'sheetback';
+    back.innerHTML = '<div class="sheet">' +
+      '<div class="stitle">حاجة من «أخرى»</div>' +
+      '<p class="shint">اكتب اسم الحاجة وسعرها. هتتسجل في الأصناف وتلاقيها جاهزة المرة الجاية.</p>' +
+      '<input id="cusName" type="text" placeholder="اسم الحاجة" autocomplete="off" autocapitalize="words">' +
+      '<input id="cusPrice" type="number" inputmode="numeric" min="0" placeholder="السعر" style="margin-top:8px">' +
+      '<div class="srow"><button class="primary" id="cusSave">حطها في السلة</button>' +
+      '<button class="ghost" id="cusCancel">إلغاء</button></div></div>';
+    document.body.appendChild(back);
+    var nameEl = back.querySelector('#cusName');
+    var priceEl = back.querySelector('#cusPrice');
+    function close() { back.remove(); }
+    back.querySelector('#cusCancel').onclick = close;
+    back.onclick = function (e) { if (e.target === back) close(); };
+    setTimeout(function () { nameEl.focus(); }, 60);
+    back.querySelector('#cusSave').onclick = function () {
+      var name = String(nameEl.value || '').replace(/\s+/g, ' ').trim();
+      var price = Math.max(0, Math.round(Number(priceEl.value) || 0));
+      if (!name) { toast('اكتب اسم الحاجة الأول'); nameEl.focus(); return; }
+      if (!price) { toast('اكتب سعرها'); priceEl.focus(); return; }
+      var target = null, existed = false;
+      state.products.forEach(function (x) {
+        if (!target && x.cat === 'أخرى' && normName(x.name) === normName(name)) { target = x; existed = true; }
+      });
+      if (target) { target.name = name; target.price = price; }
+      else {
+        target = {id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, cat: 'أخرى', conc: '', price: price};
+        state.products.push(target);
+      }
+      save(); close(); renderView();
+      var tile = document.querySelector('[data-add="' + target.id + '"]');
+      addToCart(target.id, tile);
+      toast((existed ? 'السعر اتحدّث: ' : 'اتضاف: ') + name + ' · ' + money(price));
+    };
+  }
+
+  /* ---------- نسخة احتياطية ---------- */
+  var pendingImport = null;
+
+  function whenLabel(iso) {
+    if (!iso) return 'لسه معملتش نسخة';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return 'لسه معملتش نسخة';
+    var h = d.getHours(), ap = h < 12 ? 'ص' : 'م', h12 = h % 12;
+    if (h12 === 0) h12 = 12;
+    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ' · ' + h12 + ':' + String(d.getMinutes()).padStart(2, '0') + ' ' + ap;
+  }
+
+  function exportData() {
+    var payload = {
+      app: 'onyx-sales', v: 2, exportedAt: new Date().toISOString(),
+      products: state.products, days: state.days, today: state.today,
+      target: state.target, cart: state.cart, pay: state.pay
+    };
+    var blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'onyx-sales-' + todayKey() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.remove(); }, 2000);
+    state.lastBackup = new Date().toISOString();
+    save();
+    renderView();
+    toast('نزّلت النسخة · ' + state.products.length + ' صنف');
+  }
+
+  function readBackup(file) {
+    if (!file) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var data = null;
+      try { data = JSON.parse(String(r.result)); } catch (e) { toast('الملف ده مش مقروء'); return; }
+      var s = null;
+      if (data && Array.isArray(data.products)) s = data;
+      else if (data && data.state && Array.isArray(data.state.products)) s = data.state;
+      if (!s || typeof s.days !== 'object' || !s.days) { toast('الملف ده مش نسخة من السيستم'); return; }
+      pendingImport = s;
+      renderView();
+    };
+    r.onerror = function () { toast('مقدرتش أقرا الملف'); };
+    r.readAsText(file);
+  }
+
+  function applyImport() {
+    var s = pendingImport;
+    pendingImport = null;
+    if (!s) return;
+    var prods = [];
+    s.products.forEach(function (p) {
+      if (!p || !p.name) return;
+      prods.push({
+        id: String(p.id || ('p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6))),
+        name: String(p.name),
+        cat: CATS.indexOf(p.cat) >= 0 ? p.cat : 'أخرى',
+        conc: p.conc == null ? '' : String(p.conc),
+        price: Math.max(0, Math.round(Number(p.price) || 0))
+      });
+    });
+    state.products = prods;
+    state.days = s.days || {};
+    state.today = (s.today && s.today.d) ? {d: s.today.d, s: Array.isArray(s.today.s) ? s.today.s : []} : {d: '', s: []};
+    state.target = Math.max(0, Math.round(Number(s.target) || 0));
+    state.pay = PAYS.indexOf(s.pay) >= 0 ? s.pay : 'كاش';
+    state.cart = Array.isArray(s.cart) ? s.cart.filter(function (l) {
+      return l && l.id && prods.some(function (p) { return p.id === l.id; });
+    }).map(function (l) { var o = {id: l.id, qty: Math.max(1, Math.round(Number(l.qty) || 1))}; if (l.price != null && Number(l.price) > 0) o.price = Math.round(Number(l.price)); return o; }) : [];
+    save();
+    renderView();
+    toast('رجعت النسخة · ' + state.products.length + ' صنف · ' + Object.keys(state.days).length + ' يوم');
+  }
+
+  function settingsView() {
+    var html = note();
+    var days = Object.keys(state.days).length;
+    html += '<h2>الإعدادات</h2>';
+    html += '<p style="font-size:13.5px;color:var(--ink2);margin:0 0 14px">النسخة الاحتياطية بتنزّل كل حاجة في ملف: الأصناف والأسعار، البيعات، والتارجت. خليها على تليفونك أو ابعتها لنفسك.</p>';
+    html += '<div class="add" style="padding:14px">' +
+      '<div style="font-size:15px;font-weight:700">نسخة احتياطية</div>' +
+      '<p class="meta">' + state.products.length + ' صنف · ' + days + ' يوم مسجل</p>' +
+      '<button class="btnmain" data-act="export" style="margin-top:12px">نزّل النسخة</button>' +
+      '<button class="btnline" data-act="import">رجّع من نسخة</button>' +
+      '<p class="meta">آخر نسخة: ' + whenLabel(state.lastBackup) + '</p>' +
+      '<input id="importFile" type="file" accept=".json,application/json" style="display:none">' +
+      '</div>';
+    if (pendingImport) {
+      html += '<div class="warnbox"><b>الملف اتقرا</b>' +
+        '<p>' + pendingImport.products.length + ' صنف و' + Object.keys(pendingImport.days).length + ' يوم في الملف. لو رجّعته، هيستبدل اللي على الجهاز دلوقتي.</p>' +
+        '<div class="srow"><button class="primary" data-act="doimport">رجّع النسخة</button>' +
+        '<button class="ghost" data-act="cancelimport">إلغاء</button></div></div>';
+    }
+    return html;
+  }
+
+  var lastView = null;
   function renderView() {
-    var html = view === 'sale' ? saleView() : view === 'board' ? boardView() : view === 'prices' ? pricesView() : logView();
+    var render = {sale: saleView, board: boardView, prices: pricesView, log: logView, settings: settingsView}[view] || saleView;
+    var keepY = (view === lastView) ? window.scrollY : 0;
+    lastView = view;
+    var html = render();
     document.getElementById('view').innerHTML = html;
     Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) {
       b.classList.toggle('on', b.dataset.go === view);
@@ -561,7 +857,7 @@
       b.classList.toggle('on', b.dataset.pay === state.pay);
     });
     updateBar();
-    window.scrollTo(0, 0);
+    window.scrollTo(0, keepY);
   }
 
   function finish() {
@@ -575,7 +871,10 @@
     state.cart.forEach(function (line) {
       var p = byId(line.id);
       if (!p) return;
-      state.today.s.push({i: label(p), q: line.qty, m: state.pay, p: p.price, h: hh, t: tid});
+      var unit = (line.price != null) ? line.price : p.price;
+      var rec = {i: label(p), q: line.qty, m: state.pay, p: unit, h: hh, t: tid};
+      if (unit !== p.price) rec.o = p.price;
+      state.today.s.push(rec);
     });
     var d = day(key);
     d.t += total; d.n += 1; d[MKEY[state.pay]] = (d[MKEY[state.pay]] || 0) + total;
@@ -627,6 +926,15 @@
       return;
     }
 
+    if (act === 'lineprice') {
+      for (var j = 0; j < state.cart.length; j++) if (state.cart[j].id === id) { openLinePrice(state.cart[j]); break; }
+      return;
+    }
+    if (act === 'custom') { openCustomSheet(); return; }
+    if (act === 'export') { exportData(); return; }
+    if (act === 'import') { var fi = document.getElementById('importFile'); if (fi) fi.click(); return; }
+    if (act === 'doimport') { applyImport(); return; }
+    if (act === 'cancelimport') { pendingImport = null; renderView(); return; }
     if (act === 'askdel') { confirmDel = id; renderView(); return; }
     if (act === 'del') {
       state.products = state.products.filter(function (p) { return p.id !== id; });
@@ -666,12 +974,20 @@
     }
   });
 
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && t.id === 'importFile') {
+      var f = t.files && t.files[0];
+      if (f) readBackup(f);
+    }
+  });
+
   document.addEventListener('input', function (e) {
     var el = e.target.closest('[data-field]');
     if (!el) return;
     var f = el.dataset.field;
-    if (f === 'target') { state.target = Math.max(0, Math.round(Number(el.value) || 0)); save(); return; }
-    if (f === 'cust') { day(todayKey()).u = Math.max(0, Math.round(Number(el.value) || 0)); save(); return; }
+    if (f === 'target') { state.target = Math.max(0, Math.round(Number(el.value) || 0)); save(); refreshBoard(); return; }
+    if (f === 'cust') { day(todayKey()).u = Math.max(0, Math.round(Number(el.value) || 0)); save(); refreshBoard(); return; }
     if (f === 'pname' || f === 'pconc' || f === 'pprice') {
       var p = byId(el.dataset.id);
       if (!p) return;
