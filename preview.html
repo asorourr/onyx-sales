@@ -367,7 +367,7 @@
   .wseg button.on{background:var(--brand-soft);color:var(--brand-text);box-shadow:inset 0 0 0 1px var(--brand)}
   .wbig{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
   .wbig .cell{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:15px 12px;text-align:center}
-  .wbig .cell b{display:block;font-size:20px;font-weight:800;letter-spacing:-.04em;color:var(--ink);
+  .wbig .cell b{display:block;font-size:19px;font-weight:800;letter-spacing:-.04em;color:var(--ink);
     line-height:1.2;white-space:nowrap}
   .wbig .cell span{display:block;margin-top:3px;font-size:12px;font-weight:600;color:var(--ink2)}
   .wbig .cell.gold{grid-column:1/-1;border-color:rgba(255,198,26,.34);
@@ -382,8 +382,9 @@
     min-width:0;overflow:hidden;padding:7px 2px;border:1px solid var(--line);border-radius:11px;
     background:rgba(255,255,255,.025);font-family:inherit;color:inherit;cursor:pointer;
     -webkit-tap-highlight-color:transparent}
+  .wdcap{display:block;font-size:8.5px;font-weight:700;color:var(--ink2);opacity:.75;margin-bottom:5px;white-space:nowrap}
   .wchip span{max-width:100%;font-size:9px;font-weight:700;color:var(--ink2);white-space:nowrap;line-height:1.3}
-  .wchip b{max-width:100%;font-size:9.5px;font-weight:800;color:var(--ink);letter-spacing:-.04em;white-space:nowrap;line-height:1.3}
+  .wchip b{max-width:100%;font-size:11px;font-weight:800;color:var(--ink);letter-spacing:-.03em;white-space:nowrap;line-height:1.3}
   .wchip.top{border-color:rgba(255,198,26,.55);background:linear-gradient(180deg,rgba(255,198,26,.20),rgba(255,198,26,.06))}
   .wchip.top span,.wchip.top b{color:var(--brand-text)}
   .wchip:active{transform:scale(.97)}
@@ -616,6 +617,7 @@
     return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
   }
   function money(n) { return Math.round(n || 0).toLocaleString('en-US') + ' ج.م'; }
+  function moneyNum(n) { return Math.round(n || 0).toLocaleString('en-US'); }
   function pretty(k) { var p = k.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1])-1]; }
   function day(k) { if (!state.days[k]) state.days[k] = {t:0,n:0,c:0,v:0,z:0,u:0}; return state.days[k]; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -1134,10 +1136,10 @@
     var maxV = 0;
     list.forEach(function (x) { if (x.v > maxV) maxV = x.v; });
     var show = list.slice(0, 4), rest = list.length - show.length;
-    var html = '<div class="wgrid">';
+    var html = '<span class="wdcap">مبيعات الأيام · ج.م</span><div class="wgrid">';
     show.forEach(function (x) {
       html += '<button class="wchip' + (maxV > 0 && x.v === maxV ? ' top' : '') + '" data-act="wday" data-k="' + x.k + '">' +
-        '<span>' + pretty(x.k) + '</span><b>' + money(x.v) + '</b></button>';
+        '<span>' + pretty(x.k) + '</span><b>' + moneyNum(x.v) + '</b></button>';
     });
     html += '</div>';
     if (rest > 0) html += '<span class="wdmore">+' + rest + ' أيام</span>';
