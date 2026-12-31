@@ -149,6 +149,9 @@
   .add{display:flex;flex-direction:column;gap:7px;margin:4px 0 10px;padding:11px;border-radius:13px;background:#faf8f7}
   .btn2{height:40px;padding:0 16px;border-radius:11px;border:1px solid var(--line);background:#fff;
     font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .pricetools{margin:2px 0 14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--sand)}
+  .pricetools .btnline{margin-top:8px}
+  .pricetools .meta{margin:10px 0 0;line-height:1.5}
 
   /* log */
   ul.list{list-style:none;margin:10px 0 0;padding:0}
@@ -625,6 +628,21 @@
     var html = note();
     html += '<h2>الأصناف والأسعار</h2>';
     html += '<p style="font-size:13.5px;color:var(--ink2);margin:0 0 12px">كل صنف بسعره. غيّر الأسماء، زوّد اللي عندك، وامسح اللي مش عندك.</p>';
+    html += '<div class="pricetools">' +
+      '<div style="font-size:14.5px;font-weight:700">الأسعار لغيرك</div>' +
+      '<button class="btnline" data-act="exportprices">صدّر الأسعار</button>' +
+      '<button class="btnline" data-act="importprices">استورد الأسعار</button>' +
+      '<p class="meta">دي نسخة من الأسعار، مش مزامنة: اللي بتغيّره عندك بعد كده مش بيروح للملف، والملف اللي مع زميلك مش بيتحدّث لوحده. لو حد شارك التطبيق، يصدّر الأسعار ويبعتهالك أو تبعتهوله، وهو يستوردها بدل ما يدخلها من الأول.</p>' +
+      '<input id="priceFile" type="file" accept=".json,application/json" style="display:none">' +
+      '</div>';
+    if (pendingPrices) {
+      html += '<div class="warnbox"><b>ملف الأسعار اتقرا</b>' +
+        '<p>' + pendingPrices.length + ' صنف في الملف. عايز إيه؟</p>' +
+        '<p style="font-size:12.5px;margin:0 0 10px">«استبدل كل الأسعار»: أصنافك الحالية تتشال وتتحط أصناف الملف. «حدّث اللي موجود بس»: بيغيّر أسعار الأصناف اللي عندك بنفس الاسم، ومش بيضيف حاجة جديدة ومش بيمسح حاجة.</p>' +
+        '<div class="srow"><button class="primary" data-act="dopricesreplace">استبدل كل الأسعار</button>' +
+        '<button class="ghost" data-act="dopricesupdate">حدّث اللي موجود بس</button>' +
+        '<button class="ghost" data-act="cancelprices">إلغاء</button></div></div>';
+    }
     CATS.forEach(function (cat) {
       var items = state.products.filter(function (p) { return p.cat === cat; });
       var liquid = LIQ.indexOf(cat) >= 0;
@@ -788,6 +806,105 @@
       addToCart(p.id, document.querySelector('[data-add="' + p.id + '"]'));
       toast('اتحفظت: ' + name + (puffs ? ' · ' + puffs + ' نفس' : '') + ' · ' + money(price));
     };
+  }
+
+  /* ---------- تصدير واستيراد الأسعار ---------- */
+  var pendingPrices = null;
+
+  function normName(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase(); }
+
+  function priceKey(p) {
+    var extra = '';
+    if (LIQ.indexOf(p.cat) >= 0) extra = p.conc || '';
+    else if (PUFFS.indexOf(p.cat) >= 0) extra = p.puffs || '';
+    return p.cat + '|' + normName(p.name) + '|' + extra;
+  }
+
+  function exportPrices() {
+    var list = state.products.map(function (p) {
+      return {name: p.name, cat: p.cat, conc: p.conc || '', puffs: p.puffs || '', price: p.price || 0};
+    });
+    var payload = {app: 'onyx-sales', type: 'prices', v: 2, exportedAt: new Date().toISOString(), products: list};
+    var blob = new Blob([JSON.stringify(payload, null, 2)], {type: 'application/json'});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'onyx-prices-' + todayKey() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); if (a.parentNode) a.remove(); }, 2000);
+    toast('نزّلت ملف الأسعار · ' + list.length + ' صنف');
+  }
+
+  function readPrices(file) {
+    if (!file) return;
+    var r = new FileReader();
+    r.onload = function () {
+      var data = null;
+      try { data = JSON.parse(String(r.result)); } catch (e) { toast('الملف ده مش مقروء'); return; }
+      var list = null;
+      if (data && Array.isArray(data.products)) list = data.products;
+      else if (data && data.state && Array.isArray(data.state.products)) list = data.state.products;
+      if (!list) { toast('الملف ده مش ملف أسعار'); return; }
+      var items = [];
+      list.forEach(function (p) {
+        if (!p || !p.name || CATS.indexOf(p.cat) < 0) return;
+        items.push({
+          name: String(p.name), cat: p.cat,
+          conc: p.conc == null ? '' : String(p.conc),
+          puffs: p.puffs == null ? '' : String(p.puffs),
+          price: Math.max(0, Math.round(Number(p.price) || 0))
+        });
+      });
+      if (!items.length) { toast('مفيش أصناف في الملف'); return; }
+      pendingPrices = items;
+      renderView();
+      toast(items.length + ' صنف في الملف');
+    };
+    r.onerror = function () { toast('مقدرتش أقرا الملف'); };
+    r.readAsText(file);
+  }
+
+  function applyPrices(mode) {
+    var items = pendingPrices;
+    pendingPrices = null;
+    if (!items) return;
+    if (mode === 'replace') {
+      var old = state.products;
+      var prods = items.map(function (p, i) {
+        return {id: 'p' + Date.now().toString(36) + i.toString(36) + Math.random().toString(36).slice(2, 5),
+          name: p.name, cat: p.cat, conc: p.conc, puffs: p.puffs, price: p.price};
+      });
+      state.products = prods;
+      var map = {};
+      prods.forEach(function (p) { map[priceKey(p)] = p; });
+      var kept = [];
+      state.cart.forEach(function (l) {
+        if (l.name) { kept.push(l); return; }
+        var op = null;
+        old.forEach(function (o) { if (o.id === l.id) op = o; });
+        if (!op) return;
+        var np = map[priceKey(op)];
+        if (!np) return;
+        var nl = {id: np.id, qty: l.qty};
+        if (l.price != null) nl.price = l.price;
+        kept.push(nl);
+      });
+      state.cart = kept;
+      save(); renderView();
+      toast('استبدلت الأسعار · ' + prods.length + ' صنف');
+      return;
+    }
+    var byKey = {};
+    state.products.forEach(function (p) { byKey[priceKey(p)] = p; });
+    var updated = 0, notMine = 0;
+    items.forEach(function (it) {
+      var p = byKey[priceKey(it)];
+      if (!p) { notMine++; return; }
+      if (p.price !== it.price) { p.price = it.price; updated++; }
+    });
+    save(); renderView();
+    toast('اتحدّث ' + updated + ' سعر' + (notMine ? ' · ' + notMine + ' صنف مش عندك اتساب' : ''));
   }
 
   /* ---------- نسخة احتياطية ---------- */
@@ -983,6 +1100,11 @@
     }
     if (act === 'custom') { openCustomSheet(); return; }
     if (act === 'newpuff') { openNewPuffSheet(el.dataset.cat); return; }
+    if (act === 'exportprices') { exportPrices(); return; }
+    if (act === 'importprices') { var pf = document.getElementById('priceFile'); if (pf) pf.click(); return; }
+    if (act === 'dopricesreplace') { applyPrices('replace'); return; }
+    if (act === 'dopricesupdate') { applyPrices('update'); return; }
+    if (act === 'cancelprices') { pendingPrices = null; renderView(); return; }
     if (act === 'export') { exportData(); return; }
     if (act === 'import') { var fi = document.getElementById('importFile'); if (fi) fi.click(); return; }
     if (act === 'doimport') { applyImport(); return; }
@@ -1032,6 +1154,12 @@
     if (t && t.id === 'importFile') {
       var f = t.files && t.files[0];
       if (f) readBackup(f);
+      t.value = '';
+    }
+    if (t && t.id === 'priceFile') {
+      var pf2 = t.files && t.files[0];
+      if (pf2) readPrices(pf2);
+      t.value = '';
     }
   });
 
