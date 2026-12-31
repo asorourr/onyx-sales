@@ -99,7 +99,7 @@
   /* الحالة المضغوطة: الإجمالي + «تم» بس، عشان متغطيش الأصناف وقت السكرول */
   .cartbar.mini{display:flex;align-items:center;gap:12px;
     padding:9px 12px calc(9px + env(safe-area-inset-bottom,0px))}
-  .cartbar.mini .lines,.cartbar.mini .carttip{display:none}
+  .cartbar.mini .lines,.cartbar.mini .carttip,.cartbar.mini .pay{display:none}
   .cartbar.mini .totalrow{flex:1 1 auto;flex-direction:column;align-items:flex-start;gap:1px;padding:0}
   .cartbar.mini .totalrow span{font-size:11.5px}
   .cartbar.mini .totalrow b{font-size:20px}
@@ -466,7 +466,7 @@
 
 <section class="cartbar" id="cartbar" aria-label="السلة">
   <ul class="lines" id="lines"></ul>
-  <div class="carttip">عايز سعر مختلف؟ دوس على سعر السطر.
+  <div class="carttip">عايز سعر مختلف؟ دوس على سعر السطر.</div>
   <div class="pay" id="pay">
     <button data-pay="كاش" class="on">كاش</button>
     <button data-pay="فودافون كاش">فودافون كاش</button>
