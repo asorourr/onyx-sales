@@ -59,6 +59,9 @@
   .tile .nm{font-size:15.5px;font-weight:650;line-height:1.25;color:var(--ink)}
   .tile .pr{font-size:14px;font-weight:700;color:var(--teal-d)}
   .tile .pr.no{color:var(--red);font-weight:600}
+  .tile .pf{align-self:flex-start;font-size:11.5px;font-weight:700;white-space:nowrap;
+    color:var(--teal-d);background:var(--teal-soft);border:1px solid rgba(255,198,26,.30);
+    border-radius:999px;padding:1px 7px}
   .tile .qty{
     position:absolute;inset-inline-start:9px;inset-block-start:9px;min-width:22px;height:22px;
     border-radius:999px;background:var(--teal);color:#fff;font-size:12.5px;font-weight:700;
@@ -301,8 +304,9 @@
   'use strict';
 
   var KEY = 'onyx-sales-v2';
-  var CATS = ['أجهزة بود','أجهزة مود','كارتردجات','كويلات','ليكويد مصري','ليكويد مستورد','ريفيل مصري','ريفيل مستورد','أخرى'];
+  var CATS = ['أجهزة بود','أجهزة مود','بافات شيشة','بافات سجاير','كارتردجات','كويلات','ليكويد مصري','ليكويد مستورد','ريفيل مصري','ريفيل مستورد'];
   var LIQ = ['ليكويد مصري','ليكويد مستورد','ريفيل مصري','ريفيل مستورد'];
+  var PUFFS = ['بافات شيشة','بافات سجاير'];
   var PAYS = ['كاش','فودافون كاش','فيزا'];
   var MKEY = {'كاش':'c','فودافون كاش':'v','فيزا':'z'};
   var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -312,11 +316,7 @@
       {id:'s1', name:'جهاز بود', cat:'أجهزة بود', conc:'', price:0},
       {id:'s2', name:'جهاز مود', cat:'أجهزة مود', conc:'', price:0},
       {id:'s3', name:'كارتردج', cat:'كارتردجات', conc:'', price:0},
-      {id:'s4', name:'كويل', cat:'كويلات', conc:'', price:0},
-      {id:'s17', name:'فلاتر السجاير', cat:'أخرى', conc:'', price:0},
-      {id:'s18', name:'البفرة', cat:'أخرى', conc:'', price:0},
-      {id:'s19', name:'علب اللف', cat:'أخرى', conc:'', price:0},
-      {id:'s20', name:'البايبات', cat:'أخرى', conc:'', price:0}
+      {id:'s4', name:'كويل', cat:'كويلات', conc:'', price:0}
     ];
     var n = 4;
     LIQ.forEach(function (cat) {
@@ -344,6 +344,14 @@
   if (typeof state.target !== 'number') state.target = 0;
   if (!state.pay) state.pay = 'كاش';
 
+  /* قسم «أخرى» القديم (فلاتر السجاير، البفرة، علب اللف، البايبات) اتشال خلاص:
+     بقى مربع واحد بس بيتكتب فيه الاسم والسعر وقت البيع. */
+  state.products = (state.products || []).filter(function (p) {
+    return p && p.name && p.cat !== 'أخرى' && CATS.indexOf(p.cat) >= 0;
+  });
+  state.products.forEach(function (p) { if (p.puffs == null) p.puffs = ''; });
+  state.cart = (state.cart || []).filter(function (l) { return l && l.id && (l.name || byId(l.id)); });
+
   var saveTimer = null;
   function save() {
     if (!storageOk) return;
@@ -362,7 +370,10 @@
   function pretty(k) { var p = k.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1])-1]; }
   function day(k) { if (!state.days[k]) state.days[k] = {t:0,n:0,c:0,v:0,z:0,u:0}; return state.days[k]; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function label(p) { return p.conc ? p.name + ' · ' + p.conc : p.name; }
+  function label(p) {
+    if (PUFFS.indexOf(p.cat) >= 0) return p.name + (p.puffs ? ' · ' + p.puffs + ' نفس' : '');
+    return p.conc ? p.name + ' · ' + p.conc : p.name;
+  }
   function byId(id) { for (var i=0;i<state.products.length;i++) if (state.products[i].id === id) return state.products[i]; return null; }
 
   var view = 'sale';
@@ -377,8 +388,7 @@
   function cartTotal() {
     return state.cart.reduce(function (sum, line) {
       var p = byId(line.id);
-      if (!p) return sum;
-      var unit = (line.price != null) ? line.price : p.price;
+      var unit = (line.price != null) ? line.price : (p ? p.price : 0);
       return sum + unit * line.qty;
     }, 0);
   }
@@ -391,7 +401,7 @@
     var lines = document.getElementById('lines');
     var sum = document.getElementById('sumv');
     var done = document.getElementById('done');
-    var items = state.cart.filter(function (l) { return byId(l.id); });
+    var items = state.cart.filter(function (l) { return l.name || byId(l.id); });
     state.cart = items;
 
     if (view !== 'sale') {
@@ -414,10 +424,12 @@
     var html = '';
     items.forEach(function (l) {
       var p = byId(l.id);
-      var unit = (l.price != null) ? l.price : p.price;
-      var sumHtml = (l.price != null ? '<s>' + money(p.price * l.qty) + '</s>' : '') + money(unit * l.qty);
+      var unit = (l.price != null) ? l.price : (p ? p.price : 0);
+      var nm = l.name || label(p);
+      var base = p ? p.price : null;
+      var sumHtml = (base != null && l.price != null ? '<s>' + money(base * l.qty) + '</s>' : '') + money(unit * l.qty);
       html += '<li data-id="' + esc(l.id) + '">' +
-        '<span class="lname">' + esc(label(p)) + '</span>' +
+        '<span class="lname">' + esc(nm) + '</span>' +
         '<button class="lsum' + (l.price != null ? ' custom' : '') + '" data-act="lineprice" data-id="' + esc(l.id) + '" aria-label="عدّل سعر السطر">' + sumHtml + '</button>' +
         '<span class="stp"><button data-act="minus" data-id="' + esc(l.id) + '" aria-label="قلّل">−</button>' +
         '<span>' + l.qty + '</span>' +
@@ -519,24 +531,31 @@
     var any = false;
     CATS.forEach(function (cat) {
       var items = state.products.filter(function (p) { return p.cat === cat; });
-      if (!items.length) return;
+      var isPuff = PUFFS.indexOf(cat) >= 0;
+      if (!items.length && !isPuff) return;
       any = true;
       html += '<div class="cathead">' + esc(cat) + '</div><div class="tiles">';
       items.forEach(function (p) {
         var q = cartQty(p.id);
         html += '<button class="tile' + (q ? ' in' : '') + '" data-add="' + esc(p.id) + '">' +
           '<span class="qty">' + q + '</span>' +
-          '<span class="nm">' + esc(label(p)) + '</span>' +
+          '<span class="nm">' + esc(isPuff ? p.name : label(p)) + '</span>' +
+          (isPuff && p.puffs ? '<span class="pf">' + esc(p.puffs) + ' نفس</span>' : '') +
           '<span class="pr' + (p.price > 0 ? '' : ' no') + '">' + (p.price > 0 ? money(p.price) : 'حط السعر') + '</span>' +
           '</button>';
       });
-      if (cat === 'أخرى') {
-        html += '<button class="tile new" data-act="custom">' +
-          '<span class="nm">+ حاجة تانية</span>' +
-          '<span class="pr">اكتب اسمها وسعرها</span></button>';
+      if (isPuff) {
+        html += '<button class="tile new" data-act="newpuff" data-cat="' + esc(cat) + '">' +
+          '<span class="nm">+ ماركة جديدة</span>' +
+          '<span class="pr">ماركة · أنفاس · سعر</span></button>';
       }
       html += '</div>';
     });
+    /* «أخرى»: مربع واحد بس — الاسم والسعر كل مرة، ومش بيتسجل في الأصناف */
+    html += '<div class="cathead">أخرى</div><div class="tiles">' +
+      '<button class="tile new" data-act="custom">' +
+      '<span class="nm">+ حاجة تانية</span>' +
+      '<span class="pr">اكتب اسمها وسعرها</span></button></div>';
     if (!any) html += '<div class="empty"><b>مفيش أصناف لسه</b>روح لتاب الأسعار وضيف أصنافك وأسعارها.</div>';
     html += '<p style="font-size:12.5px;color:var(--ink2);text-align:center;margin:18px 0 6px">دوس على الصنف يتحط في السلة تحت</p>';
     return html;
@@ -609,7 +628,8 @@
     CATS.forEach(function (cat) {
       var items = state.products.filter(function (p) { return p.cat === cat; });
       var liquid = LIQ.indexOf(cat) >= 0;
-      var draft = drafts[cat] || {name:'', conc:'', price:''};
+      var puffs = PUFFS.indexOf(cat) >= 0;
+      var draft = drafts[cat] || {name:'', conc:'', puffs:'', price:''};
       html += '<div class="cat"><h3>' + esc(cat) + '</h3>';
       if (!items.length) html += '<p style="font-size:13px;color:var(--ink2);margin:0 0 8px">مفيش أصناف هنا. ضيف من تحت.</p>';
       items.forEach(function (p) {
@@ -617,6 +637,7 @@
           '<input class="inp nminp" value="' + esc(p.name) + '" aria-label="اسم الصنف" data-field="pname" data-id="' + esc(p.id) + '">' +
           '<div class="pline">';
         if (liquid) html += '<input class="inp conc" value="' + esc(p.conc) + '" placeholder="التركيز" inputmode="numeric" aria-label="التركيز" data-field="pconc" data-id="' + esc(p.id) + '">';
+        if (puffs) html += '<input class="inp conc" value="' + esc(p.puffs) + '" placeholder="عدد الأنفاس" inputmode="numeric" aria-label="عدد الأنفاس" data-field="ppuffs" data-id="' + esc(p.id) + '">';
         html += '<input class="inp price" type="number" inputmode="numeric" min="0" value="' + (p.price||'') + '" placeholder="السعر" aria-label="السعر" data-field="pprice" data-id="' + esc(p.id) + '">' +
           '<span class="unit">ج.م</span>';
         html += confirmDel === p.id
@@ -625,9 +646,10 @@
         html += '</div></div>';
       });
       html += '<div class="add">' +
-        '<input class="inp nminp" value="' + esc(draft.name) + '" placeholder="اسم الصنف الجديد" aria-label="اسم صنف جديد" data-field="dname" data-cat="' + esc(cat) + '">' +
+        '<input class="inp nminp" value="' + esc(draft.name) + '" placeholder="' + (puffs ? 'الماركة' : 'اسم الصنف الجديد') + '" aria-label="اسم صنف جديد" data-field="dname" data-cat="' + esc(cat) + '">' +
         '<div class="pline">';
       if (liquid) html += '<input class="inp conc" value="' + esc(draft.conc) + '" placeholder="التركيز" inputmode="numeric" aria-label="تركيز" data-field="dconc" data-cat="' + esc(cat) + '">';
+      if (puffs) html += '<input class="inp conc" value="' + esc(draft.puffs) + '" placeholder="عدد الأنفاس" inputmode="numeric" aria-label="عدد أنفاس" data-field="dpuffs" data-cat="' + esc(cat) + '">';
       html += '<input class="inp price" type="number" inputmode="numeric" min="0" value="' + esc(draft.price) + '" placeholder="السعر" aria-label="سعر" data-field="dprice" data-cat="' + esc(cat) + '">' +
         '<span class="unit">ج.م</span>' +
         '<button class="btn2" data-act="add" data-cat="' + esc(cat) + '">ضيف</button>' +
@@ -676,17 +698,17 @@
   /* ---------- سعر مخصص للسطر ---------- */
   function openLinePrice(line) {
     var p = byId(line.id);
-    if (!p) return;
-    var base = p.price;
-    var cur = (line.price != null) ? line.price : base;
+    var base = p ? p.price : null;
+    var cur = (line.price != null) ? line.price : (p ? p.price : 0);
+    var nm = line.name || (p ? label(p) : '');
     var back = document.createElement('div');
     back.className = 'sheetback';
     back.innerHTML = '<div class="sheet">' +
-      '<div class="stitle">سعر ' + esc(label(p)) + '</div>' +
-      '<p class="shint">السعر الأساسي ' + money(base) + '. اللي تكتبه هنا للسطر ده بس، وسعر القايمة مش هيتغير.</p>' +
+      '<div class="stitle">سعر ' + esc(nm) + '</div>' +
+      '<p class="shint">' + (base != null ? 'السعر الأساسي ' + money(base) + '. اللي تكتبه هنا للسطر ده بس، وسعر القايمة مش هيتغير.' : 'السعر اللي تكتبه هنا للسطر ده بس.') + '</p>' +
       '<input id="linePrice" type="number" inputmode="numeric" min="0" value="' + cur + '">' +
       '<div class="srow"><button class="primary" id="lineSave">احفظ</button>' +
-      (line.price != null ? '<button class="ghost" id="lineReset">الأساسي</button>' : '') +
+      (line.price != null && base != null ? '<button class="ghost" id="lineReset">الأساسي</button>' : '') +
       '<button class="ghost" id="lineCancel">إلغاء</button></div></div>';
     document.body.appendChild(back);
     var inp = back.querySelector('#linePrice');
@@ -697,23 +719,21 @@
     back.querySelector('#lineSave').onclick = function () {
       var v = Math.max(0, Math.round(Number(inp.value) || 0));
       if (!v) { toast('اكتب السعر'); inp.focus(); return; }
-      if (v === base) delete line.price; else line.price = v;
+      if (base != null && v === base) delete line.price; else line.price = v;
       save(); close(); updateBar();
-      toast(v === base ? 'السطر رجع لسعر القايمة' : 'سعر السطر: ' + money(v) + ' · الأساسي ' + money(base));
+      toast(base != null && v === base ? 'السطر رجع لسعر القايمة' : 'سعر السطر: ' + money(v) + (base != null ? ' · الأساسي ' + money(base) : ''));
     };
     var rst = back.querySelector('#lineReset');
     if (rst) rst.onclick = function () { delete line.price; save(); close(); updateBar(); toast('رجع لسعر القايمة'); };
   }
 
   /* ---------- أخرى: كتابة الاسم والسعر وقت البيع ---------- */
-  function normName(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().toLowerCase(); }
-
   function openCustomSheet() {
     var back = document.createElement('div');
     back.className = 'sheetback';
     back.innerHTML = '<div class="sheet">' +
       '<div class="stitle">حاجة من «أخرى»</div>' +
-      '<p class="shint">اكتب اسم الحاجة وسعرها. هتتسجل في الأصناف وتلاقيها جاهزة المرة الجاية.</p>' +
+      '<p class="shint">اكتب اسمها وسعرها. هتتحط في السلة على طول، ومش هتتسجل في الأصناف.</p>' +
       '<input id="cusName" type="text" placeholder="اسم الحاجة" autocomplete="off" autocapitalize="words">' +
       '<input id="cusPrice" type="number" inputmode="numeric" min="0" placeholder="السعر" style="margin-top:8px">' +
       '<div class="srow"><button class="primary" id="cusSave">حطها في السلة</button>' +
@@ -730,19 +750,43 @@
       var price = Math.max(0, Math.round(Number(priceEl.value) || 0));
       if (!name) { toast('اكتب اسم الحاجة الأول'); nameEl.focus(); return; }
       if (!price) { toast('اكتب سعرها'); priceEl.focus(); return; }
-      var target = null, existed = false;
-      state.products.forEach(function (x) {
-        if (!target && x.cat === 'أخرى' && normName(x.name) === normName(name)) { target = x; existed = true; }
-      });
-      if (target) { target.name = name; target.price = price; }
-      else {
-        target = {id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, cat: 'أخرى', conc: '', price: price};
-        state.products.push(target);
-      }
+      state.cart.push({id: 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, price: price, qty: 1});
+      save(); close(); updateBar();
+      toast('اتحطت في السلة: ' + name + ' · ' + money(price));
+    };
+  }
+
+  /* ---------- بافات: ماركة + عدد أنفاس + سعر ---------- */
+  function openNewPuffSheet(cat) {
+    var back = document.createElement('div');
+    back.className = 'sheetback';
+    back.innerHTML = '<div class="sheet">' +
+      '<div class="stitle">ماركة جديدة · ' + esc(cat) + '</div>' +
+      '<p class="shint">اكتب الماركة وعدد الأنفاس والسعر. هتتحفظ في الأصناف وتتحط في السلة.</p>' +
+      '<input id="pfName" type="text" placeholder="الماركة" autocomplete="off" autocapitalize="words">' +
+      '<input id="pfPuffs" type="number" inputmode="numeric" min="0" placeholder="عدد الأنفاس" style="margin-top:8px">' +
+      '<input id="pfPrice" type="number" inputmode="numeric" min="0" placeholder="السعر" style="margin-top:8px">' +
+      '<div class="srow"><button class="primary" id="pfSave">احفظ وضيفها للسلة</button>' +
+      '<button class="ghost" id="pfCancel">إلغاء</button></div></div>';
+    document.body.appendChild(back);
+    var nameEl = back.querySelector('#pfName');
+    var puffEl = back.querySelector('#pfPuffs');
+    var priceEl = back.querySelector('#pfPrice');
+    function close() { back.remove(); }
+    back.querySelector('#pfCancel').onclick = close;
+    back.onclick = function (e) { if (e.target === back) close(); };
+    setTimeout(function () { nameEl.focus(); }, 60);
+    back.querySelector('#pfSave').onclick = function () {
+      var name = String(nameEl.value || '').replace(/\s+/g, ' ').trim();
+      var puffs = String(puffEl.value || '').replace(/\s+/g, '').trim();
+      var price = Math.max(0, Math.round(Number(priceEl.value) || 0));
+      if (!name) { toast('اكتب الماركة الأول'); nameEl.focus(); return; }
+      if (!price) { toast('اكتب السعر'); priceEl.focus(); return; }
+      var p = {id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: name, cat: cat, conc: '', puffs: puffs, price: price};
+      state.products.push(p);
       save(); close(); renderView();
-      var tile = document.querySelector('[data-add="' + target.id + '"]');
-      addToCart(target.id, tile);
-      toast((existed ? 'السعر اتحدّث: ' : 'اتضاف: ') + name + ' · ' + money(price));
+      addToCart(p.id, document.querySelector('[data-add="' + p.id + '"]'));
+      toast('اتحفظت: ' + name + (puffs ? ' · ' + puffs + ' نفس' : '') + ' · ' + money(price));
     };
   }
 
@@ -802,11 +846,13 @@
     var prods = [];
     s.products.forEach(function (p) {
       if (!p || !p.name) return;
+      if (CATS.indexOf(p.cat) < 0) return; /* «أخرى» القديمة مش فئة خلاص */
       prods.push({
         id: String(p.id || ('p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6))),
         name: String(p.name),
-        cat: CATS.indexOf(p.cat) >= 0 ? p.cat : 'أخرى',
+        cat: p.cat,
         conc: p.conc == null ? '' : String(p.conc),
+        puffs: p.puffs == null ? '' : String(p.puffs),
         price: Math.max(0, Math.round(Number(p.price) || 0))
       });
     });
@@ -874,10 +920,11 @@
     var tid = Date.now().toString(36) + Math.random().toString(36).slice(2,5);
     state.cart.forEach(function (line) {
       var p = byId(line.id);
-      if (!p) return;
-      var unit = (line.price != null) ? line.price : p.price;
-      var rec = {i: label(p), q: line.qty, m: state.pay, p: unit, h: hh, t: tid};
-      if (unit !== p.price) rec.o = p.price;
+      var nm = line.name || (p ? label(p) : '');
+      if (!nm) return;
+      var unit = (line.price != null) ? line.price : (p ? p.price : 0);
+      var rec = {i: nm, q: line.qty, m: state.pay, p: unit, h: hh, t: tid};
+      if (p && unit !== p.price) rec.o = p.price;
       state.today.s.push(rec);
     });
     var d = day(key);
@@ -935,6 +982,7 @@
       return;
     }
     if (act === 'custom') { openCustomSheet(); return; }
+    if (act === 'newpuff') { openNewPuffSheet(el.dataset.cat); return; }
     if (act === 'export') { exportData(); return; }
     if (act === 'import') { var fi = document.getElementById('importFile'); if (fi) fi.click(); return; }
     if (act === 'doimport') { applyImport(); return; }
@@ -970,9 +1018,10 @@
         id: 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,6),
         name: name, cat: cat,
         conc: LIQ.indexOf(cat) >= 0 ? (draft.conc || '').trim() : '',
+        puffs: PUFFS.indexOf(cat) >= 0 ? (draft.puffs || '').trim() : '',
         price: Math.max(0, Number(draft.price) || 0)
       });
-      drafts[cat] = {name:'', conc:'', price:''};
+      drafts[cat] = {name:'', conc:'', puffs:'', price:''};
       save(); renderView(); toast('اتضاف: ' + name);
       return;
     }
@@ -992,19 +1041,21 @@
     var f = el.dataset.field;
     if (f === 'target') { state.target = Math.max(0, Math.round(Number(el.value) || 0)); save(); refreshBoard(); return; }
     if (f === 'cust') { day(todayKey()).u = Math.max(0, Math.round(Number(el.value) || 0)); save(); refreshBoard(); return; }
-    if (f === 'pname' || f === 'pconc' || f === 'pprice') {
+    if (f === 'pname' || f === 'pconc' || f === 'pprice' || f === 'ppuffs') {
       var p = byId(el.dataset.id);
       if (!p) return;
       if (f === 'pname') p.name = el.value;
       else if (f === 'pconc') p.conc = el.value;
+      else if (f === 'ppuffs') p.puffs = el.value;
       else p.price = Math.max(0, Number(el.value) || 0);
       save(); return;
     }
-    if (f === 'dname' || f === 'dconc' || f === 'dprice') {
+    if (f === 'dname' || f === 'dconc' || f === 'dprice' || f === 'dpuffs') {
       var cat = el.dataset.cat;
-      if (!drafts[cat]) drafts[cat] = {name:'', conc:'', price:''};
+      if (!drafts[cat]) drafts[cat] = {name:'', conc:'', puffs:'', price:''};
       if (f === 'dname') drafts[cat].name = el.value;
       else if (f === 'dconc') drafts[cat].conc = el.value;
+      else if (f === 'dpuffs') drafts[cat].puffs = el.value;
       else drafts[cat].price = el.value;
     }
   });
