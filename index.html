@@ -342,7 +342,7 @@
   .wback{display:inline-flex;align-items:center;gap:6px;margin:0 0 6px;padding:7px 12px;border-radius:10px;
     border:1px solid var(--line);background:var(--surface2);color:var(--ink2);font:inherit;
     font-size:13px;font-weight:700;cursor:pointer}
-  .workhead{text-align:center;padding:8px 0 4px}
+  .workhead{text-align:center;padding:14px 0 4px}
   .workbrand{font-size:27px;font-weight:900;letter-spacing:.16em;line-height:1.1;color:var(--brand-text)}
   .worksub{margin-top:7px;font-size:12.5px;font-weight:600;color:var(--ink2)}
   .wseg{display:flex;gap:6px;margin:16px 0 14px;padding:4px;border-radius:13px;
@@ -1408,6 +1408,11 @@
     lastView = view;
     var html = render();
     document.getElementById('view').innerHTML = html;
+    /* شاشة شغلي بتتعرض لوحدها: من غير شريط علوي ولا توقيع مكرر، عشان الصورة تطلع نضيفة */
+    var ab = document.querySelector('.appbar');
+    if (ab) ab.style.display = (view === 'work') ? 'none' : '';
+    var ft = document.querySelector('footer.credit');
+    if (ft) ft.style.display = (view === 'work') ? 'none' : '';
     if (view === 'sale') applySaleFilter();
     else if (view === 'prices') applyPriceFilter();
     Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) {
