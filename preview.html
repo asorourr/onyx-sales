@@ -367,21 +367,23 @@
   .wseg button.on{background:var(--brand-soft);color:var(--brand-text);box-shadow:inset 0 0 0 1px var(--brand)}
   .wbig{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
   .wbig .cell{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:15px 12px;text-align:center}
-  .wbig .cell b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em;color:var(--ink);
+  .wbig .cell b{display:block;font-size:24px;font-weight:800;letter-spacing:-.03em;color:var(--ink);
     line-height:1.2;white-space:nowrap}
   .wbig .cell span{display:block;margin-top:3px;font-size:12px;font-weight:600;color:var(--ink2)}
   .wbig .cell.gold{grid-column:1/-1;border-color:rgba(255,198,26,.34);
     background:linear-gradient(160deg,rgba(255,198,26,.13),rgba(255,198,26,.02))}
   .wbig .cell.gold b{font-size:40px;color:var(--brand-text)}
-  .wbig .cell{display:flex;flex-direction:column;justify-content:center}
+  .wbig .cell{display:flex;flex-direction:column;justify-content:center;min-width:0}
+  .wbig .cell b{overflow-wrap:anywhere}
   .wbig .cell.wdcell{align-items:stretch;padding:10px 9px 9px;text-align:start}
   .wbig .cell .wdates{font-size:16px;font-weight:800;color:var(--brand-text)}
-  .wgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;width:100%}
+  .wgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;overflow:hidden}
   .wchip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-    padding:7px 3px;border:1px solid var(--line);border-radius:11px;background:rgba(255,255,255,.025);
-    font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
-  .wchip span{font-size:9.5px;font-weight:700;color:var(--ink2);white-space:nowrap;line-height:1.2}
-  .wchip b{font-size:11px;font-weight:800;color:var(--ink);letter-spacing:-.02em;white-space:nowrap;line-height:1.2}
+    min-width:0;overflow:hidden;padding:7px 2px;border:1px solid var(--line);border-radius:11px;
+    background:rgba(255,255,255,.025);font-family:inherit;color:inherit;cursor:pointer;
+    -webkit-tap-highlight-color:transparent}
+  .wchip span{max-width:100%;font-size:9px;font-weight:700;color:var(--ink2);white-space:nowrap;line-height:1.25}
+  .wchip b{max-width:100%;font-size:10.5px;font-weight:800;color:var(--ink);letter-spacing:-.03em;white-space:nowrap;line-height:1.25}
   .wchip.top{border-color:rgba(255,198,26,.55);background:linear-gradient(180deg,rgba(255,198,26,.20),rgba(255,198,26,.06))}
   .wchip.top span,.wchip.top b{color:var(--brand-text)}
   .wchip:active{transform:scale(.97)}
