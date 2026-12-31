@@ -367,7 +367,7 @@
   .wseg button.on{background:var(--brand-soft);color:var(--brand-text);box-shadow:inset 0 0 0 1px var(--brand)}
   .wbig{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
   .wbig .cell{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:15px 12px;text-align:center}
-  .wbig .cell b{display:block;font-size:19px;font-weight:800;letter-spacing:-.04em;color:var(--ink);
+  .wbig .cell b{display:block;font-size:18px;font-weight:800;letter-spacing:-.04em;color:var(--ink);
     line-height:1.2;white-space:nowrap}
   .wbig .cell span{display:block;margin-top:3px;font-size:12px;font-weight:600;color:var(--ink2)}
   .wbig .cell.gold{grid-column:1/-1;border-color:rgba(255,198,26,.34);
@@ -1142,7 +1142,7 @@
         '<span>' + pretty(x.k) + '</span><b>' + moneyNum(x.v) + '</b></button>';
     });
     html += '</div>';
-    if (rest > 0) html += '<span class="wdmore">+' + rest + ' أيام</span>';
+    if (rest > 0) html += '<span class="wdmore">+' + rest + (rest === 1 ? ' يوم' : ' أيام') + '</span>';
     return html;
   }
 
