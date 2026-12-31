@@ -367,12 +367,28 @@
   .wseg button.on{background:var(--brand-soft);color:var(--brand-text);box-shadow:inset 0 0 0 1px var(--brand)}
   .wbig{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
   .wbig .cell{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:15px 12px;text-align:center}
-  .wbig .cell b{display:block;font-size:26px;font-weight:800;letter-spacing:-.02em;color:var(--ink);
+  .wbig .cell b{display:block;font-size:18px;font-weight:800;letter-spacing:-.04em;color:var(--ink);
     line-height:1.2;white-space:nowrap}
   .wbig .cell span{display:block;margin-top:3px;font-size:12px;font-weight:600;color:var(--ink2)}
   .wbig .cell.gold{grid-column:1/-1;border-color:rgba(255,198,26,.34);
     background:linear-gradient(160deg,rgba(255,198,26,.13),rgba(255,198,26,.02))}
   .wbig .cell.gold b{font-size:40px;color:var(--brand-text)}
+  .wbig .cell{display:flex;flex-direction:column;justify-content:center;min-width:0}
+  .wbig .cell b{overflow-wrap:anywhere}
+  .wbig .cell.wdcell{align-items:stretch;padding:10px 9px 9px;text-align:start}
+  .wbig .cell .wdates{font-size:16px;font-weight:800;color:var(--brand-text)}
+  .wgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;width:100%;overflow:hidden}
+  .wchip{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    min-width:0;overflow:hidden;padding:7px 2px;border:1px solid var(--line);border-radius:11px;
+    background:rgba(255,255,255,.025);font-family:inherit;color:inherit;cursor:pointer;
+    -webkit-tap-highlight-color:transparent}
+  .wdcap{display:block;font-size:8.5px;font-weight:700;color:var(--ink2);opacity:.75;margin-bottom:5px;white-space:nowrap}
+  .wchip span{max-width:100%;font-size:9px;font-weight:700;color:var(--ink2);white-space:nowrap;line-height:1.3}
+  .wchip b{max-width:100%;font-size:11px;font-weight:800;color:var(--ink);letter-spacing:-.03em;white-space:nowrap;line-height:1.3}
+  .wchip.top{border-color:rgba(255,198,26,.55);background:linear-gradient(180deg,rgba(255,198,26,.20),rgba(255,198,26,.06))}
+  .wchip.top span,.wchip.top b{color:var(--brand-text)}
+  .wchip:active{transform:scale(.97)}
+  .wdmore{display:block;margin-top:5px;font-size:10.5px;font-weight:700;color:var(--ink2);opacity:.85}
   .wtop{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:4px 14px 8px;margin-bottom:6px}
   .wtop h4{margin:12px 2px 2px;font-size:12.5px;font-weight:700;color:var(--ink2)}
   .wtop ul{list-style:none;margin:0;padding:0}
@@ -387,16 +403,6 @@
     .wbig .cell.gold b{font-size:34px}
     .wbig .cell span{font-size:11px}
   }
-  .wdays{border:1px solid var(--line);border-radius:16px;background:var(--surface);padding:4px 14px 10px;margin-bottom:16px}
-  .wsum{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 2px 2px;
-    font-size:12.5px;font-weight:700;color:var(--ink2)}
-  .wsum b{font-size:14px;font-weight:800;color:var(--brand-text);letter-spacing:-.01em}
-  .wdays ul{list-style:none;margin:0;padding:0}
-  .wdays li{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line);font-size:14px}
-  .wdays li:first-child{border-top:0}
-  .wdays .wd{flex:1 1 auto;min-width:0;font-weight:650;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .wdays .wu{flex:0 0 auto;font-size:12.5px;font-weight:600;color:var(--ink2)}
-  .wdays .wv{flex:0 0 auto;min-width:92px;text-align:left;font-weight:800;color:var(--brand-text);letter-spacing:-.01em}
   .wfoot{text-align:center;padding:22px 0 6px;font-size:11.5px;font-weight:600;letter-spacing:.06em;
     color:var(--ink2);opacity:.75;font-family:"Cairo","Segoe UI",system-ui,sans-serif;direction:ltr}
 
@@ -611,14 +617,7 @@
     return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
   }
   function money(n) { return Math.round(n || 0).toLocaleString('en-US') + ' ج.م'; }
-  function unitsWord(n) {
-    n = Math.round(n || 0);
-    if (n === 0) return 'مفيش قطع';
-    if (n === 1) return 'قطعة واحدة';
-    if (n === 2) return 'قطعتين';
-    if (n <= 10) return n + ' قطع';
-    return n + ' قطعة';
-  }
+  function moneyNum(n) { return Math.round(n || 0).toLocaleString('en-US'); }
   function pretty(k) { var p = k.split('-'); return Number(p[2]) + ' ' + MONTHS[Number(p[1])-1]; }
   function day(k) { if (!state.days[k]) state.days[k] = {t:0,n:0,c:0,v:0,z:0,u:0}; return state.days[k]; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -634,6 +633,7 @@
   var saleQ = '', priceQ = '';
   var sumDay = ''; /* اليوم اللي بيتفرج عليه في ملخص السجل — فاضي = النهاردة */
   var workRange = 'month'; /* فترة شاشة شغلي: month أو all */
+  var daySel = null; /* اليوم المفتوح من مربعات شغلي */
 
   /* تطبيع عربي بسيط عشان البحث يلاقي: أ/إ/آ = ا، ى = ي، ة = ه، والتشكيل والأرقام العربي */
   function arabicNorm(s) {
@@ -1130,6 +1130,48 @@
     return {units: units, value: value, days: days, top: top, list: list};
   }
 
+  /* الكارت الشمال في شغلي: مربع لكل يوم فيه مبيعات — التاريخ + مبلغ اليوم، وأعلى يوم ذهبي */
+  function daysCell(list) {
+    if (!list || !list.length) return '<b class="wdates">—</b>';
+    var maxV = 0;
+    list.forEach(function (x) { if (x.v > maxV) maxV = x.v; });
+    var show = list.slice(0, 4), rest = list.length - show.length;
+    var html = '<span class="wdcap">مبيعات الأيام · ج.م</span><div class="wgrid">';
+    show.forEach(function (x) {
+      html += '<button class="wchip' + (maxV > 0 && x.v === maxV ? ' top' : '') + '" data-act="wday" data-k="' + x.k + '">' +
+        '<span>' + pretty(x.k) + '</span><b>' + moneyNum(x.v) + '</b></button>';
+    });
+    html += '</div>';
+    if (rest > 0) html += '<span class="wdmore">+' + rest + (rest === 1 ? ' يوم' : ' أيام') + '</span>';
+    return html;
+  }
+
+  /* تفصيل يوم واحد: الأصناف والكميات */
+  function dayDetail() {
+    var k = daySel || todayKey();
+    var d = state.days[k] || {};
+    var items = d.items || {};
+    var names = Object.keys(items).filter(function (n) { return items[n] && items[n].q; })
+      .sort(function (a, b) { return items[b].q - items[a].q; });
+    var html = '<button class="wback" data-go="work">رجوع</button>' +
+      '<div class="workhead"><div class="workbrand">' + pretty(k) + '</div>' +
+      '<div class="worksub">مبيعات اليوم</div></div>' +
+      '<div class="wbig"><div class="cell gold"><b>' + money(d.t || 0) + '</b>' +
+      '<span>' + dayUnits(d) + ' وحدة اتباعت</span></div></div>' +
+      '<div class="wtop"><h4>الأصناف</h4>';
+    if (!names.length) {
+      html += '<div class="dempty">مفيش تفاصيل مسجلة لليوم ده.</div>';
+    } else {
+      html += '<ul>';
+      names.forEach(function (n) {
+        html += '<li><span class="wn">' + esc(n) + '</span><span class="wq">' + items[n].q + '</span></li>';
+      });
+      html += '</ul>';
+    }
+    html += '</div><div class="wfoot">Made By Ahmed Sorour</div>';
+    return html;
+  }
+
   function workView() {
     var s = workStats(workRange);
     var html = '<button class="wback" data-go="board">رجوع</button>' +
@@ -1141,21 +1183,9 @@
       '</div>' +
       '<div class="wbig">' +
       '<div class="cell gold"><b>' + s.units.toLocaleString('en-US') + '</b><span>وحدة اتباعت</span></div>' +
-      '</div>' +
-      '<div class="wdays">' +
-      '<div class="wsum"><span>إجمالي الفترة</span><b>' + money(s.value) + '</b></div>';
-    if (!s.list.length) {
-      html += '<div class="dempty">لسه مفيش بيعات مسجلة.</div>';
-    } else {
-      html += '<ul>';
-      s.list.forEach(function (x) {
-        html += '<li><span class="wd">' + pretty(x.k) + '</span>' +
-          '<span class="wu">' + unitsWord(x.u) + '</span>' +
-          '<span class="wv">' + money(x.v) + '</span></li>';
-      });
-      html += '</ul>';
-    }
-    html += '</div>';
+      '<div class="cell"><b>' + money(s.value) + '</b><span>إجمالي المبيعات</span></div>' +
+      '<div class="cell wdcell">' + daysCell(s.list) + '</div>' +
+      '</div>';
     html += '<div class="wtop"><h4>أكتر ٣ أصناف اتباعت</h4>';
     if (!s.top.length) {
       html += '<div class="dempty">لسه مفيش بيعات مسجلة.</div>';
@@ -1510,20 +1540,21 @@
 
   var lastView = null;
   function renderView() {
-    var render = {sale: saleView, board: boardView, prices: pricesView, log: logView, settings: settingsView, work: workView}[view] || saleView;
+    var render = {sale: saleView, board: boardView, prices: pricesView, log: logView, settings: settingsView, work: workView, day: dayDetail}[view] || saleView;
+    var solo = (view === 'work' || view === 'day');
     var keepY = (view === lastView) ? window.scrollY : 0;
     lastView = view;
     var html = render();
     document.getElementById('view').innerHTML = html;
     /* شاشة شغلي بتتعرض لوحدها: من غير شريط علوي ولا توقيع مكرر، عشان الصورة تطلع نضيفة */
     var ab = document.querySelector('.appbar');
-    if (ab) ab.style.display = (view === 'work') ? 'none' : '';
+    if (ab) ab.style.display = solo ? 'none' : '';
     var ft = document.querySelector('footer.credit');
-    if (ft) ft.style.display = (view === 'work') ? 'none' : '';
+    if (ft) ft.style.display = solo ? 'none' : '';
     if (view === 'sale') applySaleFilter();
     else if (view === 'prices') applyPriceFilter();
     Array.prototype.forEach.call(document.querySelectorAll('#nav button'), function (b) {
-      b.classList.toggle('on', b.dataset.go === (view === 'work' ? 'board' : view));
+      b.classList.toggle('on', b.dataset.go === (solo ? 'board' : view));
     });
     var chip = document.getElementById('todayVal');
     chip.textContent = money(day(todayKey()).t);
@@ -1609,6 +1640,7 @@
       applyPriceFilter(); return;
     }
     if (act === 'wrange') { workRange = el.dataset.r === 'all' ? 'all' : 'month'; renderView(); return; }
+    if (act === 'wday') { daySel = el.dataset.k || null; view = 'day'; renderView(); return; }
     if (act === 'accp') {
       var pAcc = el.closest('.acc');
       var pCat = el.dataset.cat;
