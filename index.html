@@ -173,17 +173,18 @@
      عشان تغيّر لون البراند: غيّر --brand و --brand-deep بس.
      ============================================================ */
   :root{
-    --brand:#ffffff;
-    --brand-deep:#d2d9d5;
-    --brand-text:#ffffff;
-    --brand-soft:rgba(255,255,255,.10);
+    /* الأصفر الذهبي مسحوب من لافتة المحل نفسها (عيّنة حروف ONYX VAPE في الصورة) */
+    --brand:#ffc61a;
+    --brand-deep:#e0a400;
+    --brand-text:#ffd24a;
+    --brand-soft:rgba(255,198,26,.14);
     --bg:#000000;
     --surface:#0e0f10;
     --surface2:#16181a;
     --surface3:#1f2224;
     --danger:#ff5b64;
-    --warn-bg:rgba(255,176,102,.10);
-    --warn-line:rgba(255,176,102,.34);
+    --warn-bg:rgba(255,138,74,.11);
+    --warn-line:rgba(255,138,74,.38);
 
     --page:var(--bg);
     --ink:#f1f5f3;
@@ -200,17 +201,17 @@
   }
   body{background:var(--bg);color:var(--ink)}
   .brandwrap{display:flex;align-items:center;gap:8px}
-  .brandmark{width:27px;height:27px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;
-    background:linear-gradient(150deg,var(--brand),var(--brand-deep));color:#0a0b0b;font-weight:900;font-size:15px;
-    box-shadow:0 3px 12px rgba(0,0,0,.55)}
-  .appbar{background:rgba(0,0,0,.93);border-bottom-color:var(--line)}
+  .brandmark{width:27px;height:27px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;
+    background:#000;color:var(--brand);border:1.5px solid var(--brand);font-weight:900;font-size:15px;
+    line-height:1;padding-bottom:1px;box-shadow:0 3px 12px rgba(0,0,0,.55),0 0 12px rgba(255,198,26,.18)}
+  .appbar{background:rgba(0,0,0,.93);border-bottom-color:rgba(255,198,26,.22)}
   nav button{font-size:13.5px}
   nav button.on{color:var(--brand-text);border-bottom-color:var(--brand)}
   .cathead{background:var(--bg)}
   .tile{background:var(--surface);border-color:var(--line)}
   .tile:active{border-color:var(--brand)}
-  .tile .qty{background:var(--brand);color:#04120d}
-  .tile.new{background:transparent;border:1px dashed rgba(255,255,255,.28)}
+  .tile .qty{background:var(--brand);color:#0a0b0b}
+  .tile.new{background:transparent;border:1px dashed rgba(255,198,26,.42)}
   .tile.new .nm{color:var(--brand-text)}
   .tile.new .pr{color:var(--ink2);font-weight:600;font-size:12.5px}
   .cartbar{background:var(--surface);border-top-color:var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.55)}
@@ -219,12 +220,15 @@
   .rm{background:var(--surface2);border-color:var(--line);color:var(--ink2)}
   .pay button{background:var(--surface2);border-color:var(--line);color:var(--ink)}
   .pay button.on{background:var(--brand-soft);border-color:var(--brand);color:var(--brand-text);box-shadow:inset 0 0 0 1px var(--brand)}
-  .done{background:linear-gradient(180deg,var(--brand),var(--brand-deep));color:#0a0b0b;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+  .done{background:linear-gradient(180deg,var(--brand),var(--brand-deep));color:#0a0b0b;box-shadow:0 6px 18px rgba(0,0,0,.6),0 0 16px rgba(255,198,26,.16)}
   .done:disabled{background:var(--surface3);color:var(--ink4);box-shadow:none}
   .field input,.inp{background:var(--surface2);border-color:var(--line);color:var(--ink)}
-  .hero{background:linear-gradient(160deg,rgba(255,255,255,.09),rgba(255,255,255,.02));border:1px solid rgba(255,255,255,.10)}
+  .hero{background:linear-gradient(160deg,rgba(255,198,26,.13),rgba(255,198,26,.02));border:1px solid rgba(255,198,26,.26)}
+  .hero .v{color:var(--brand-text)}
+  .totalrow b{color:var(--brand-text)}
+  .diff b{color:var(--brand-text)}
   .diff.low{border-color:var(--warn-line);background:var(--warn-bg)}
-  .diff.ok{border-color:rgba(255,255,255,.30);background:var(--brand-soft)}
+  .diff.ok{border-color:rgba(255,198,26,.42);background:var(--brand-soft)}
   .warnbox{border-color:var(--warn-line);background:var(--warn-bg)}
   .add{background:var(--surface2)}
   .del{background:var(--surface2);border-color:var(--line);color:var(--ink2)}
@@ -254,10 +258,10 @@
   .meta{font-size:13px;color:var(--ink2);margin:8px 0 0}
   .carttip{font-size:11.5px;color:var(--ink2);padding:0 2px 6px}
   .lsum{background:none;border:0;padding:0;font-family:inherit;cursor:pointer;
-    text-decoration:underline dotted rgba(255,255,255,.32);text-underline-offset:3px}
+    text-decoration:underline dotted rgba(255,198,26,.45);text-underline-offset:3px}
   .lsum s{color:var(--ink4);font-weight:600;font-size:11.5px;margin-inline-end:3px}
   .tag{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:var(--brand-soft);
-    color:var(--brand-text);border:1px solid rgba(255,255,255,.18);vertical-align:middle;white-space:nowrap}
+    color:var(--brand-text);border:1px solid rgba(255,198,26,.34);vertical-align:middle;white-space:nowrap}
 </style>
 </head>
 <body>
