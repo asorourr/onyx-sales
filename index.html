@@ -74,6 +74,11 @@
     animation:fly .6s ease-out forwards}
   @keyframes fly{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-46px) scale(1.25)}}
 
+  .monthnav{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 8px}
+  .monthnav b{font-size:16px;font-weight:800;min-width:120px;text-align:center}
+  .monthnav button{width:40px;height:40px;flex:0 0 40px;border-radius:12px;border:1px solid var(--line);
+    background:var(--surface2);color:var(--ink);font-size:20px;font-weight:700;cursor:pointer;line-height:1}
+  @media(max-width:360px){ nav button{font-size:12px} }
   footer.credit{max-width:640px;margin:0 auto;padding:20px 16px 30px;text-align:center;
     font-size:11.5px;font-weight:600;letter-spacing:.06em;color:var(--ink2);opacity:.7;
     font-family:"Segoe UI",system-ui,-apple-system,sans-serif}
@@ -285,6 +290,7 @@
     <button data-go="board">اللوحة</button>
     <button data-go="prices">الأسعار</button>
     <button data-go="log">السجل</button>
+    <button data-go="inv">الجرد</button>
     <button data-go="settings">الإعدادات</button>
   </nav>
 </header>
@@ -315,6 +321,7 @@
   var CATS = ['أجهزة بود','أجهزة مود','بافات شيشة','بافات سجاير','كارتردجات','كويلات','ليكويد مصري','ليكويد مستورد','ريفيل مصري','ريفيل مستورد'];
   var LIQ = ['ليكويد مصري','ليكويد مستورد','ريفيل مصري','ريفيل مستورد'];
   var PUFFS = ['بافات شيشة','بافات سجاير'];
+  var REFILLS = ['ريفيل مصري','ريفيل مستورد']; /* مش بتتحسب في الجرد — بتتستخدم من كل اللي في المحل */
   var PAYS = ['كاش','فودافون كاش','فيزا'];
   var MKEY = {'كاش':'c','فودافون كاش':'v','فيزا':'z'};
   var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
@@ -387,6 +394,28 @@
     state.puffsSeed = 1;
     save();
   }
+
+  /* الجرد: بنفصّل اللي خرج النهاردة صنف صنف من سجل بيعات النهاردة */
+  function addToDayItem(d, name, cat, qty, value) {
+    if (!d.items) d.items = {};
+    var it = d.items[name] || (d.items[name] = {q: 0, v: 0, c: cat || ''});
+    it.q += qty;
+    it.v += value;
+    if (cat) it.c = cat;
+  }
+
+  (function () {
+    var k = todayKey();
+    if (state.today.d !== k || !state.today.s.length) return;
+    var d = day(k);
+    d.items = {};
+    state.today.s.forEach(function (sl) {
+      var p = null;
+      state.products.forEach(function (x) { if (!p && label(x) === sl.i) p = x; });
+      addToDayItem(d, sl.i, p ? p.cat : '', sl.q, sl.p * sl.q);
+    });
+    save();
+  })();
 
   var saveTimer = null;
   function save() {
@@ -1020,6 +1049,110 @@
     toast('رجعت النسخة · ' + state.products.length + ' صنف · ' + Object.keys(state.days).length + ' يوم');
   }
 
+  /* ---------- الجرد: اللي خرج من طرفه في الشهر ---------- */
+  var invMonth = null;
+
+  function shiftMonth(mk, delta) {
+    var y = Number(mk.slice(0, 4)), m = Number(mk.slice(5, 7)) - 1 + delta;
+    y += Math.floor(m / 12);
+    m = ((m % 12) + 12) % 12;
+    return y + '-' + String(m + 1).padStart(2, '0');
+  }
+  function monthLabel(mk) { return MONTHS[Number(mk.slice(5, 7)) - 1] + ' ' + mk.slice(0, 4); }
+  function invKey() { return invMonth || todayKey().slice(0, 7); }
+
+  function invData(mk) {
+    var rows = {};
+    Object.keys(state.days).forEach(function (k) {
+      if (k.indexOf(mk) !== 0) return;
+      var d = state.days[k];
+      if (!d.items) return;
+      Object.keys(d.items).forEach(function (name) {
+        var it = d.items[name];
+        if (REFILLS.indexOf(it.c) >= 0) return;
+        var r = rows[name] || (rows[name] = {q: 0, v: 0});
+        r.q += it.q || 0;
+        r.v += it.v || 0;
+      });
+    });
+    var list = Object.keys(rows).map(function (name) { return {name: name, q: rows[name].q, v: rows[name].v}; });
+    list.sort(function (a, b) { return b.q - a.q || b.v - a.v; });
+    return list;
+  }
+
+  function invTotals(list) {
+    var t = {q: 0, v: 0};
+    list.forEach(function (r) { t.q += r.q; t.v += r.v; });
+    return t;
+  }
+
+  function invText(mk, list, t) {
+    var out = ['جرد ' + monthLabel(mk) + ' — أونكس فيب', 'اللي خرج من طرفي:'];
+    if (!list.length) out.push('مفيش حاجة اتسجلت.');
+    list.forEach(function (r, i) { out.push((i + 1) + '. ' + r.name + ' — ' + r.q); });
+    out.push('');
+    out.push('إجمالي الوحدات: ' + t.q);
+    out.push('إجمالي القيمة: ' + money(t.v));
+    return out.join('\n');
+  }
+
+  function shareInventory() {
+    var mk = invKey();
+    var list = invData(mk);
+    var t = invTotals(list);
+    var txt = invText(mk, list, t);
+    if (navigator.share) {
+      try {
+        navigator.share({title: 'جرد ' + monthLabel(mk), text: txt}).catch(function () {});
+        return;
+      } catch (e) {}
+    }
+    var back = document.createElement('div');
+    back.className = 'sheetback';
+    back.innerHTML = '<div class="sheet"><div class="stitle">نص الجرد</div>' +
+      '<p class="shint">ده النص اللي هيتبعت. انسخه وابعته لمحمد على واتساب.</p>' +
+      '<textarea id="invText" readonly style="width:100%;height:190px;font:inherit;font-size:13px;line-height:1.6;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--surface2);color:var(--ink)"></textarea>' +
+      '<div class="srow"><button class="primary" id="invCopy">انسخ النص</button>' +
+      '<button class="ghost" id="invClose">قفل</button></div></div>';
+    document.body.appendChild(back);
+    var ta = back.querySelector('#invText');
+    ta.value = txt;
+    back.querySelector('#invClose').onclick = function () { back.remove(); };
+    back.onclick = function (e) { if (e.target === back) back.remove(); };
+    back.querySelector('#invCopy').onclick = function () {
+      ta.focus();
+      ta.select();
+      try { document.execCommand('copy'); toast('اتنسخ · ابعته لمحمد'); }
+      catch (e) { toast('اختار النص وانسخه'); }
+    };
+  }
+
+  function inventoryView() {
+    var mk = invKey();
+    var list = invData(mk);
+    var t = invTotals(list);
+    var html = note();
+    html += '<h2>الجرد</h2>';
+    html += '<div class="monthnav"><button data-act="invprev" aria-label="الشهر اللي فات">‹</button>' +
+      '<b>' + monthLabel(mk) + '</b>' +
+      '<button data-act="invnext" aria-label="الشهر اللي جاي">›</button></div>';
+    html += '<p style="font-size:13px;color:var(--ink2);margin:0 0 12px;text-align:center">اللي خرج من طرفك في الشهر ده، من غير أزايز الريفيل.</p>';
+    html += '<div class="hero"><div class="k">إجمالي الوحدات</div><div class="v">' + t.q + '</div><div class="s">إجمالي القيمة ' + money(t.v) + '</div></div>';
+    if (!list.length) {
+      html += '<div class="empty"><b>مفيش حاجة اتسجلت الشهر ده</b>البيع اللي بتسجله من تاب البيع بيتحسب هنا صنف صنف.</div>';
+    } else {
+      html += '<ul class="list">';
+      list.forEach(function (r) {
+        html += '<li><div class="lmain"><b>' + esc(r.name) + '</b><span>' + money(r.v) + '</span></div>' +
+          '<span class="lval">' + r.q + '</span></li>';
+      });
+      html += '</ul>';
+    }
+    html += '<button class="btnmain" data-act="invshare" style="margin-top:16px">ابعتها لمحمد على واتساب</button>';
+    html += '<p class="meta" style="text-align:center">بيطلع نص مرتب تقدر تبعته على واتساب أو تنسخه.</p>';
+    return html;
+  }
+
   function settingsView() {
     var html = note();
     var days = Object.keys(state.days).length;
@@ -1044,7 +1177,7 @@
 
   var lastView = null;
   function renderView() {
-    var render = {sale: saleView, board: boardView, prices: pricesView, log: logView, settings: settingsView}[view] || saleView;
+    var render = {sale: saleView, board: boardView, prices: pricesView, log: logView, inv: inventoryView, settings: settingsView}[view] || saleView;
     var keepY = (view === lastView) ? window.scrollY : 0;
     lastView = view;
     var html = render();
@@ -1080,6 +1213,13 @@
     });
     var d = day(key);
     d.t += total; d.n += 1; d[MKEY[state.pay]] = (d[MKEY[state.pay]] || 0) + total;
+    state.cart.forEach(function (line) {
+      var p = byId(line.id);
+      var nm = line.name || (p ? label(p) : '');
+      if (!nm) return;
+      var unit = (line.price != null) ? line.price : (p ? p.price : 0);
+      addToDayItem(d, nm, p ? p.cat : '', line.qty, unit * line.qty);
+    });
     state.cart = [];
     save();
     renderView();
@@ -1134,6 +1274,9 @@
     }
     if (act === 'custom') { openCustomSheet(); return; }
     if (act === 'newpuff') { openNewPuffSheet(el.dataset.cat); return; }
+    if (act === 'invprev') { invMonth = shiftMonth(invKey(), -1); renderView(); return; }
+    if (act === 'invnext') { var nx = shiftMonth(invKey(), 1); if (nx <= todayKey().slice(0, 7)) invMonth = nx; renderView(); return; }
+    if (act === 'invshare') { shareInventory(); return; }
     if (act === 'exportprices') { exportPrices(); return; }
     if (act === 'importprices') { var pf = document.getElementById('priceFile'); if (pf) pf.click(); return; }
     if (act === 'dopricesreplace') { applyPrices('replace'); return; }
@@ -1162,6 +1305,11 @@
         state.today.s.splice(idx, 1);
         var remaining = sale.t ? state.today.s.some(function (x) { return x.t === sale.t; }) : false;
         if (!remaining) dd.n = Math.max(0, dd.n - 1);
+        if (dd.items && dd.items[sale.i]) {
+          var di = dd.items[sale.i];
+          di.q -= sale.q; di.v -= sale.p * sale.q;
+          if (di.q <= 0) delete dd.items[sale.i];
+        }
       }
       confirmDel = null; save(); renderView(); return;
     }
