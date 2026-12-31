@@ -374,6 +374,49 @@
   }
   .wfoot{text-align:center;padding:22px 0 6px;font-size:11.5px;font-weight:600;letter-spacing:.06em;
     color:var(--ink2);opacity:.75;font-family:"Segoe UI",system-ui,sans-serif;direction:ltr}
+
+  /* ===== ضبط بصري: مسافات وخطوط أوضح — نفس هوية أونكس (أسود + ذهبي + أبيض) ===== */
+  main{padding:16px 16px 10px}
+  h2{font-size:20px;font-weight:800;letter-spacing:-.01em;margin:8px 0 10px}
+  .searchwrap{padding:6px 0 10px;margin:-8px 0 0}
+  .searchbox{height:48px;border-radius:14px;padding:0 13px}
+  .searchbox input{height:46px;font-size:16px}
+  .searchbox .sico svg{width:18px;height:18px}
+
+  .acc{border-top:1px solid rgba(255,255,255,.07)}
+  .acchead{padding:15px 2px;font-size:15px}
+  .acchead .an{min-width:28px;padding:2px 9px;font-size:12px;background:rgba(255,255,255,.04);
+    border-color:rgba(255,255,255,.07)}
+  .acchead .ac{font-size:12px}
+  .acc .tiles{display:none}
+  .acc.open .tiles{display:grid}
+  .acc .accbody{display:none;padding:2px 0 6px}
+  .acc.open .accbody{display:block}
+
+  .tile{min-height:78px;padding:13px 14px;border-radius:16px}
+  .tile .nm{font-size:16px;font-weight:700}
+  .tile .pr{font-size:15px;font-weight:800}
+  .tile .pf{font-size:12px;padding:2px 8px}
+
+  /* حقول الأسعار: خانة واضحة جوه كارت الصنف، مش شريط عريض */
+  .pedit{background:var(--surface);border:1px solid rgba(255,255,255,.06);border-radius:14px;
+    padding:10px;gap:8px;margin-bottom:9px}
+  .pedit .inp{background:var(--surface3);border:1px solid transparent;border-radius:11px;height:44px;font-size:15px}
+  .pedit .inp:focus{outline:0;border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+  .pedit .nminp{font-size:15.5px;font-weight:700}
+  .pedit .price{font-size:16px;font-weight:800}
+  .pedit .conc{flex:0 0 76px}
+  .pline{gap:8px}
+  .unit{font-size:11.5px;font-weight:700;color:var(--ink2);min-width:22px;text-align:center}
+  .del{width:40px;height:40px;flex:0 0 40px;background:var(--surface3);border-color:transparent}
+  .del.confirm{background:var(--red);color:#fff}
+  .add{background:transparent;border:1px dashed rgba(255,198,26,.26);border-radius:14px;padding:10px;
+    margin:2px 0 10px}
+  .add .inp{background:var(--surface3);border-color:transparent;height:44px}
+  .add .inp:focus{outline:0;border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+  .catempty{padding:6px 2px 10px;font-size:13px;color:var(--ink2);margin:0}
+  .pricetools{padding:14px;border-radius:16px}
+  .pricetools .btnline{margin-top:10px}
 </style>
 </head>
 <body>
@@ -466,6 +509,7 @@
   if (typeof state.target !== 'number') state.target = 0;
   if (!state.pay) state.pay = 'كاش';
   if (!state.acc || typeof state.acc !== 'object') state.acc = {}; /* الأقسام المفتوحة في تاب البيع */
+  if (!state.accP || typeof state.accP !== 'object') state.accP = {}; /* الأقسام المفتوحة في تاب الأسعار */
 
   /* قسم «أخرى» القديم (فلاتر السجاير، البفرة، علب اللف، البايبات) اتشال خلاص:
      بقى مربع واحد بس بيتكتب فيه الاسم والسعر وقت البيع. */
@@ -543,7 +587,7 @@
   var view = 'sale';
   var confirmDel = null;
   var drafts = {};
-  var saleQ = '', priceQ = '', priceCat = '', priceFirst = '';
+  var saleQ = '', priceQ = '';
   var sumDay = ''; /* اليوم اللي بيتفرج عليه في ملخص السجل — فاضي = النهاردة */
   var workRange = 'month'; /* فترة شاشة شغلي: month أو all */
 
@@ -592,15 +636,10 @@
     var inp = document.getElementById('priceQ');
     if (!inp) return;
     var q = arabicNorm(priceQ);
-    var active = priceCat || priceFirst;
-    var all = (active === '*');
     var box = inp.parentNode;
     if (box && box.classList) box.classList.toggle('has', !!priceQ);
-    Array.prototype.forEach.call(document.querySelectorAll('#priceChips .chip'), function (c) {
-      c.classList.toggle('on', !q && c.dataset.cat === active);
-    });
     var total = 0;
-    Array.prototype.forEach.call(document.querySelectorAll('#view .cat[data-pcat]'), function (sec) {
+    Array.prototype.forEach.call(document.querySelectorAll('#view .acc[data-pcat]'), function (sec) {
       var cat = sec.dataset.pcat;
       var rows = sec.querySelectorAll('.pedit');
       var hits = 0;
@@ -609,7 +648,12 @@
         r.style.display = hit ? '' : 'none';
         if (hit) hits++;
       });
-      sec.style.display = (q ? hits > 0 : (all || cat === active)) ? '' : 'none';
+      sec.style.display = (!q || hits) ? '' : 'none';
+      sec.classList.toggle('open', q ? true : !!state.accP[cat]);
+      var head = sec.querySelector('.acchead');
+      if (head) head.setAttribute('aria-expanded', sec.classList.contains('open') ? 'true' : 'false');
+      var an = sec.querySelector('.an');
+      if (an) an.textContent = q ? hits : rows.length;
       var addRow = sec.querySelector('.add');
       if (addRow) addRow.style.display = q ? 'none' : '';
       var em = sec.querySelector('.catempty');
@@ -900,30 +944,27 @@
         '<button class="ghost" data-act="dopricesupdate">حدّث اللي موجود بس</button>' +
         '<button class="ghost" data-act="cancelprices">إلغاء</button></div></div>';
     }
-    priceFirst = '';
-    CATS.forEach(function (cat) {
-      if (!priceFirst && state.products.some(function (p) { return p.cat === cat; })) priceFirst = cat;
-    });
-    if (!priceFirst) priceFirst = CATS[0];
+    var firstP = null;
     html += '<div class="searchwrap"><div class="searchbox' + (priceQ ? ' has' : '') + '">' +
       '<span class="sico" aria-hidden="true"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg></span>' +
       '<input id="priceQ" type="text" autocomplete="off" inputmode="search" placeholder="دوّر على صنف أو ماركة" value="' + esc(priceQ) + '" aria-label="بحث في الأسعار">' +
       '<button class="sclr" data-act="pclr" aria-label="امسح البحث">×</button>' +
       '</div></div>';
-    html += '<div class="chips" id="priceChips">' +
-      '<button class="chip" data-act="pcat" data-cat="*">الكل</button>';
-    CATS.forEach(function (cat) {
-      var cn = state.products.filter(function (p) { return p.cat === cat; }).length;
-      html += '<button class="chip" data-act="pcat" data-cat="' + esc(cat) + '">' + esc(cat) + ' <span class="cn">' + cn + '</span></button>';
-    });
-    html += '</div>';
     CATS.forEach(function (cat) {
       var items = state.products.filter(function (p) { return p.cat === cat; });
       var liquid = LIQ.indexOf(cat) >= 0;
       var puffs = PUFFS.indexOf(cat) >= 0;
       var draft = drafts[cat] || {name:'', conc:'', puffs:'', price:''};
-      html += '<div class="cat" data-pcat="' + esc(cat) + '"><h3>' + esc(cat) + '</h3>';
-      if (!items.length) html += '<p class="catempty" style="font-size:13px;color:var(--ink2);margin:0 0 8px">مفيش أصناف هنا. ضيف من تحت.</p>';
+      if (items.length && firstP === null) firstP = cat;
+      if (state.accP[cat] === undefined) state.accP[cat] = (firstP === cat);
+      var open = !!state.accP[cat];
+      html += '<div class="acc" data-acc="' + esc(cat) + '" data-pcat="' + esc(cat) + '">' +
+        '<button class="acchead" data-act="accp" data-cat="' + esc(cat) + '" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+        '<span class="at">' + esc(cat) + '</span>' +
+        '<span class="an">' + items.length + '</span>' +
+        '<span class="ac" aria-hidden="true">▾</span></button>' +
+        '<div class="accbody">';
+      if (!items.length) html += '<p class="catempty">مفيش أصناف هنا. ضيف من تحت.</p>';
       items.forEach(function (p) {
         html += '<div class="pedit" data-s="' + esc(arabicNorm(p.name + ' ' + cat + ' ' + p.conc + ' ' + p.puffs)) + '">' +
           '<input class="inp nminp" value="' + esc(p.name) + '" aria-label="اسم الصنف" data-field="pname" data-id="' + esc(p.id) + '">' +
@@ -938,14 +979,14 @@
         html += '</div></div>';
       });
       html += '<div class="add">' +
-        '<input class="inp nminp" value="' + esc(draft.name) + '" placeholder="' + (puffs ? 'الماركة' : 'اسم الصنف الجديد') + '" aria-label="اسم صنف جديد" data-field="dname" data-cat="' + esc(cat) + '">' +
+        '<input class="inp nminp" value="' + esc(draft.name) + '" placeholder="' + (puffs ? 'الماركة الجديدة' : 'اسم الصنف الجديد') + '" aria-label="اسم صنف جديد" data-field="dname" data-cat="' + esc(cat) + '">' +
         '<div class="pline">';
       if (liquid) html += '<input class="inp conc" value="' + esc(draft.conc) + '" placeholder="التركيز" inputmode="numeric" aria-label="تركيز" data-field="dconc" data-cat="' + esc(cat) + '">';
       if (puffs) html += '<input class="inp conc" value="' + esc(draft.puffs) + '" placeholder="عدد الأنفاس" inputmode="numeric" aria-label="عدد أنفاس" data-field="dpuffs" data-cat="' + esc(cat) + '">';
       html += '<input class="inp price" type="number" inputmode="numeric" min="0" value="' + esc(draft.price) + '" placeholder="السعر" aria-label="سعر" data-field="dprice" data-cat="' + esc(cat) + '">' +
         '<span class="unit">ج.م</span>' +
         '<button class="btn2" data-act="add" data-cat="' + esc(cat) + '">ضيف</button>' +
-        '</div></div></div>';
+        '</div></div></div></div>';
     });
     html += '<div class="nores" id="priceNoRes" style="display:none">مفيش صنف بالاسم ده</div>';
     html += '<h2 style="margin-top:26px">الأسعار لغيرك</h2>' + tools;
@@ -1507,12 +1548,12 @@
       applyPriceFilter(); return;
     }
     if (act === 'wrange') { workRange = el.dataset.r === 'all' ? 'all' : 'month'; renderView(); return; }
-    if (act === 'pcat') {
-      priceCat = el.dataset.cat || '';
-      priceQ = '';
-      var pQ2 = document.getElementById('priceQ');
-      if (pQ2) pQ2.value = '';
-      applyPriceFilter(); return;
+    if (act === 'accp') {
+      var pAcc = el.closest('.acc');
+      var pCat = el.dataset.cat;
+      state.accP[pCat] = !(pAcc && pAcc.classList.contains('open'));
+      if (priceQ) priceQ = '';
+      save(); renderView(); return;
     }
 
     if (act === 'plus' || act === 'minus' || act === 'rm') {
