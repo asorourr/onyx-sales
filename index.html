@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="ONYX VAPE">
 <meta name="theme-color" content="#000000">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -498,7 +503,7 @@
 (function () {
   'use strict';
 
-  var VER = 'v2.2'; /* رقم النسخة — بيظهر في آخر الصفحة وبيساعد على معرفة النسخة اللي شغالة */
+  var VER = 'v2.3'; /* رقم النسخة — بيظهر في آخر الصفحة وبيساعد على معرفة النسخة اللي شغالة */
   var KEY = 'onyx-sales-v2';
   var CATS = ['أجهزة بود','أجهزة مود','بافات شيشة','بافات سجاير','كارتردجات','كويلات','ليكويد مصري','ليكويد مستورد','ريفيل مصري','ريفيل مستورد'];
   var LIQ = ['ليكويد مصري','ليكويد مستورد','ريفيل مصري','ريفيل مستورد'];
@@ -514,15 +519,15 @@
       {id:'s2', name:'جهاز مود', cat:'أجهزة مود', conc:'', price:0},
       {id:'s3', name:'كارتردج', cat:'كارتردجات', conc:'', price:0},
       {id:'s4', name:'كويل', cat:'كويلات', conc:'', price:0},
-      {id:'s31', name:'واكا', cat:'بافات سجاير', conc:'', puffs:'2000', price:90},
-      {id:'s32', name:'واكا', cat:'بافات سجاير', conc:'', puffs:'3000', price:110},
-      {id:'s33', name:'واكا', cat:'بافات سجاير', conc:'', puffs:'7000', price:130},
-      {id:'s34', name:'واكا', cat:'بافات سجاير', conc:'', puffs:'15000', price:160},
-      {id:'s35', name:'واكا', cat:'بافات سجاير', conc:'', puffs:'30000', price:190},
-      {id:'s36', name:'واكا', cat:'بافات سجاير', conc:'', puffs:'50000', price:210},
-      {id:'s37', name:'فوزيل', cat:'بافات سجاير', conc:'', puffs:'3000', price:240},
-      {id:'s38', name:'فوزيل', cat:'بافات سجاير', conc:'', puffs:'40000', price:260},
-      {id:'s39', name:'اي بلاس', cat:'بافات سجاير', conc:'', puffs:'40000', price:280}
+      {id:'s31', name:'واكا', cat:'بافات سجاير', conc:'', puffs:'2000', price:250},
+      {id:'s32', name:'واكا', cat:'بافات سجاير', conc:'', puffs:'3000', price:350},
+      {id:'s33', name:'واكا', cat:'بافات سجاير', conc:'', puffs:'7000', price:400},
+      {id:'s34', name:'واكا', cat:'بافات سجاير', conc:'', puffs:'15000', price:550},
+      {id:'s35', name:'واكا', cat:'بافات سجاير', conc:'', puffs:'30000', price:600},
+      {id:'s36', name:'واكا', cat:'بافات سجاير', conc:'', puffs:'50000', price:700},
+      {id:'s37', name:'فوزيل', cat:'بافات سجاير', conc:'', puffs:'3000', price:850},
+      {id:'s38', name:'فوزيل', cat:'بافات سجاير', conc:'', puffs:'40000', price:950},
+      {id:'s39', name:'اي بلاس', cat:'بافات سجاير', conc:'', puffs:'40000', price:950}
     ];
     var n = 4;
     LIQ.forEach(function (cat) {
@@ -564,9 +569,9 @@
   /* ماركات «بافات سجاير» اللي أحمد بعتها — بتتحط مرة واحدة على كل جهاز،
      ومش بتتكرر لو الصنف موجود بنفس الاسم وعدد الأنفاس. */
   if (!state.puffsSeed) {
-    [['واكا','2000',90],['واكا','3000',110],['واكا','7000',130],
-     ['واكا','15000',160],['واكا','30000',190],['واكا','50000',210],
-     ['فوزيل','3000',240],['فوزيل','40000',260],['اي بلاس','40000',280]
+    [['واكا','2000',250],['واكا','3000',350],['واكا','7000',400],
+     ['واكا','15000',550],['واكا','30000',600],['واكا','50000',700],
+     ['فوزيل','3000',850],['فوزيل','40000',950],['اي بلاس','40000',950]
     ].forEach(function (row) {
       var exists = state.products.some(function (p) {
         return p.cat === 'بافات سجاير' && normName(p.name) === normName(row[0]) && String(p.puffs || '') === row[1];
