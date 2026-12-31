@@ -1060,7 +1060,8 @@
 
   /* ---------- الجرد: اللي خرج من طرفه في الشهر ---------- */
   var invMonth = null;
-  var REASONS = ['هدية', 'تالف'];
+  var REASONS = ['هدية', 'تالف', 'مشترياتي'];
+  var PAID = 'مشترياتي'; /* الحاجات اللي بياخدها لنفسه بسعر الجملة */
 
   function shiftMonth(mk, delta) {
     var y = Number(mk.slice(0, 4)), m = Number(mk.slice(5, 7)) - 1 + delta;
@@ -1074,7 +1075,7 @@
   function invData(mk) {
     var rows = {};
     function row(name) {
-      if (!rows[name]) rows[name] = {name: name, sold: 0, soldV: 0, out: 0};
+      if (!rows[name]) rows[name] = {name: name, sold: 0, soldV: 0, out: 0, paid: 0};
       return rows[name];
     }
     Object.keys(state.days).forEach(function (k) {
@@ -1094,7 +1095,9 @@
       if (!x || !x.d || x.d.indexOf(mk) !== 0) return;
       if (REFILLS.indexOf(x.c) >= 0) return;
       exits.push(x);
-      row(x.name).out += x.q || 0;
+      var rr = row(x.name);
+      rr.out += x.q || 0;
+      if (x.r === PAID) rr.paid += x.q || 0;
     });
     var list = Object.keys(rows).map(function (n) { return rows[n]; });
     list.sort(function (a, b) { return (b.sold + b.out) - (a.sold + a.out) || b.soldV - a.soldV; });
@@ -1103,8 +1106,13 @@
   }
 
   function invTotals(data) {
-    var t = {sold: 0, out: 0, v: 0};
+    var t = {sold: 0, out: 0, v: 0, paidQ: 0, paidV: 0};
     data.list.forEach(function (r) { t.sold += r.sold; t.out += r.out; t.v += r.soldV; });
+    data.exits.forEach(function (x) {
+      if (x.r !== PAID) return;
+      t.paidQ += x.q || 0;
+      t.paidV += (x.w || 0) * (x.q || 0);
+    });
     return t;
   }
 
@@ -1112,12 +1120,15 @@
     var out = ['جرد ' + monthLabel(mk) + ' — أونكس فيب', 'اللي خرج من طرفي:'];
     if (!data.list.length) out.push('مفيش حاجة اتسجلت.');
     data.list.forEach(function (r, i) {
+      var freeN = r.out - (r.paid || 0);
       var bits = 'اتباع ' + r.sold;
-      if (r.out) bits += ' · خروج من غير فلوس ' + r.out;
+      if (freeN) bits += ' · خروج من غير فلوس ' + freeN;
+      if (r.paid) bits += ' · مشترياتي ' + r.paid;
       out.push((i + 1) + '. ' + r.name + ' — ' + (r.sold + r.out) + ' (' + bits + ')');
     });
     out.push('');
     out.push('إجمالي الوحدات: ' + (t.sold + t.out) + ' (اتباع ' + t.sold + (t.out ? ' · خروج ' + t.out : '') + ')');
+    if (t.paidQ) out.push('مشتريات أحمد — مدفوعة: ' + t.paidQ + ' وحدة · ' + money(t.paidV));
     out.push('إجمالي القيمة: ' + money(t.v));
     return out.join('\n');
   }
@@ -1169,6 +1180,8 @@
       '<p class="shint">هدية ولا تالف. بتتحسب في الجرد كوحدات خارجة، ومش بتتحسب مبيعات ولا في إجمالي النهاردة ولا التارجت.</p>' +
       '<select id="exProd">' + opts + '</select>' +
       '<input id="exQty" type="number" inputmode="numeric" min="1" value="' + (edit ? edit.q : 1) + '" placeholder="الكمية" style="margin-top:8px">' +
+      '<input id="exPrice" type="number" inputmode="numeric" min="0" value="' + (edit && edit.w ? edit.w : '') + '" placeholder="سعر الجملة للوحدة" style="margin-top:8px">' +
+      '<p class="meta" id="exTotal" style="text-align:center;font-weight:700"></p>' +
       '<div class="exreasons" id="exReasons">' + REASONS.map(function (r) {
         return '<button data-reason="' + esc(r) + '"' + (r === reason ? ' class="on"' : '') + '>' + esc(r) + '</button>';
       }).join('') + '</div>' +
@@ -1178,7 +1191,21 @@
     document.body.appendChild(back);
     var sel = back.querySelector('#exProd');
     var qEl = back.querySelector('#exQty');
+    var priceEl = back.querySelector('#exPrice');
+    var totalEl = back.querySelector('#exTotal');
     var reasons = back.querySelector('#exReasons');
+    function syncPaid() {
+      var paid = reason === PAID;
+      priceEl.style.display = paid ? '' : 'none';
+      totalEl.style.display = paid ? '' : 'none';
+      if (paid) {
+        var q = Math.max(1, Math.round(Number(qEl.value) || 0));
+        var w = Math.max(0, Math.round(Number(priceEl.value) || 0));
+        totalEl.textContent = 'الإجمالي: ' + money(w * q);
+      }
+    }
+    qEl.oninput = syncPaid;
+    priceEl.oninput = syncPaid;
     reasons.onclick = function (e) {
       var b = e.target.closest('[data-reason]');
       if (!b) return;
@@ -1186,7 +1213,9 @@
       Array.prototype.forEach.call(reasons.querySelectorAll('button'), function (x) {
         x.classList.toggle('on', x.dataset.reason === reason);
       });
+      syncPaid();
     };
+    syncPaid();
     function close() { back.remove(); }
     back.querySelector('#exCancel').onclick = close;
     back.onclick = function (e) { if (e.target === back) close(); };
@@ -1194,14 +1223,19 @@
       var q = Math.max(1, Math.round(Number(qEl.value) || 0));
       var p = byId(sel.value);
       if (!p) { toast('اختار الصنف'); return; }
+      var w = Math.max(0, Math.round(Number(priceEl.value) || 0));
+      if (reason === PAID && !w) { toast('اكتب سعر الجملة للوحدة'); priceEl.focus(); return; }
       if (edit) {
         edit.pid = p.id; edit.name = label(p); edit.cat = p.cat; edit.q = q; edit.r = reason;
+        if (reason === PAID) edit.w = w; else delete edit.w;
       } else {
-        state.exits.push({id: 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
-          d: todayKey(), ts: Date.now(), pid: p.id, name: label(p), cat: p.cat, q: q, r: reason});
+        var rec = {id: 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+          d: todayKey(), ts: Date.now(), pid: p.id, name: label(p), cat: p.cat, q: q, r: reason};
+        if (reason === PAID) rec.w = w;
+        state.exits.push(rec);
       }
       save(); close(); renderView();
-      toast((edit ? 'اتعدّل: ' : 'اتسجل خروج: ') + label(p) + ' · ' + q + ' · ' + reason);
+      toast((edit ? 'اتعدّل: ' : 'اتسجل: ') + label(p) + ' · ' + q + ' · ' + reason + (reason === PAID ? ' · ' + money(w * q) : ''));
     };
     var del = back.querySelector('#exDelete');
     if (del) del.onclick = function () {
@@ -1221,8 +1255,12 @@
       '<b>' + monthLabel(mk) + '</b>' +
       '<button data-act="invnext" aria-label="الشهر اللي جاي">›</button></div>';
     html += '<p style="font-size:13px;color:var(--ink2);margin:0 0 12px;text-align:center">اللي خرج من طرفك في الشهر ده، من غير أزايز الريفيل.</p>';
+    var freeOut = t.out - t.paidQ;
     html += '<div class="hero"><div class="k">إجمالي اللي خرج</div><div class="v">' + (t.sold + t.out) + '</div>' +
-      '<div class="s">اتباع ' + t.sold + (t.out ? ' · من غير فلوس ' + t.out : '') + ' · ' + money(t.v) + '</div></div>';
+      '<div class="s">اتباع ' + t.sold +
+      (freeOut ? ' · من غير فلوس ' + freeOut : '') +
+      (t.paidQ ? ' · مشترياتي ' + t.paidQ : '') +
+      ' · ' + money(t.v) + '</div></div>';
     html += '<button class="btnline" data-act="exitnew" style="margin:0 0 14px">سجّل خروج (هدية · تالف)</button>';
     if (!data.list.length) {
       html += '<div class="empty"><b>مفيش حاجة اتسجلت الشهر ده</b>البيع اللي بتسجله من تاب البيع بيتحسب هنا صنف صنف.</div>';
@@ -1235,18 +1273,33 @@
       });
       html += '</ul>';
     }
-    if (data.exits.length) {
+    function exitRow(x, paid) {
+      return '<li>' +
+        '<button class="lmain" data-act="exitedit" data-id="' + esc(x.id) + '" style="background:none;border:0;padding:0;text-align:start;font:inherit;color:inherit;cursor:pointer">' +
+        '<b>' + esc(x.name) + '</b><span>' +
+        (paid ? x.q + ' وحدة × ' + money(x.w || 0) + ' · ' + pretty(x.d)
+              : esc(x.r) + ' · ' + x.q + ' وحدة · ' + pretty(x.d)) +
+        '</span></button>' +
+        (paid ? '<span class="lval">' + money((x.w || 0) * x.q) + '</span>' : '') +
+        (confirmDel === 'x' + x.id
+          ? '<button class="del confirm" data-act="exitdel" data-id="' + esc(x.id) + '">متأكد؟</button>'
+          : '<button class="del" data-act="exitaskdel" data-id="' + esc(x.id) + '" aria-label="امسح الخروج">×</button>') +
+        '</li>';
+    }
+    var paidExits = data.exits.filter(function (x) { return x.r === PAID; });
+    var freeExits = data.exits.filter(function (x) { return x.r !== PAID; });
+    if (paidExits.length) {
+      html += '<h2 style="margin-top:24px">مشتريات أحمد — مدفوعة</h2>';
+      html += '<ul class="list">';
+      paidExits.forEach(function (x) { html += exitRow(x, true); });
+      html += '</ul>';
+      html += '<div class="diff ok" style="margin-top:10px"><span>إجمالي المشتريات</span><b>' + money(t.paidV) + '</b></div>';
+      html += '<p class="meta" style="text-align:center">بسعر الجملة. مدفوعة، ومش محسوبة مبيعات.</p>';
+    }
+    if (freeExits.length) {
       html += '<h2 style="margin-top:24px">خروج من غير فلوس</h2>';
       html += '<ul class="list">';
-      data.exits.forEach(function (x) {
-        html += '<li>' +
-          '<button class="lmain" data-act="exitedit" data-id="' + esc(x.id) + '" style="background:none;border:0;padding:0;text-align:start;font:inherit;color:inherit;cursor:pointer">' +
-          '<b>' + esc(x.name) + '</b><span>' + esc(x.r) + ' · ' + x.q + ' وحدة · ' + pretty(x.d) + '</span></button>' +
-          (confirmDel === 'x' + x.id
-            ? '<button class="del confirm" data-act="exitdel" data-id="' + esc(x.id) + '">متأكد؟</button>'
-            : '<button class="del" data-act="exitaskdel" data-id="' + esc(x.id) + '" aria-label="امسح الخروج">×</button>') +
-          '</li>';
-      });
+      freeExits.forEach(function (x) { html += exitRow(x, false); });
       html += '</ul>';
       html += '<p class="meta" style="text-align:center">دوس على الخروج عشان تعدّله.</p>';
     }
